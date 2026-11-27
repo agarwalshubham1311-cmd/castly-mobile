@@ -335,3 +335,32 @@ footer {
     padding: 12px 8px;
   }
 }
+
+.ops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 18px;
+}
+.ops-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.ops-reference,
+dd,
+td {
+  overflow-wrap: anywhere;
+}
+dd {
+  margin: 0 0 12px;
+}
+dt {
+  font-weight: 600;
+}
+.metric-bar {
+  height: 10px;
+  background: var(--accent);
+  border-radius: 8px;
+  max-width: 100%;
+}

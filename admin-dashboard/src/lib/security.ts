@@ -2,12 +2,12 @@ const uuid = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-
 export function allowedBackend(method: string, path: string) {
   const routes: Record<string, RegExp> = {
     GET: new RegExp(
-      `^(me|principals|sessions|audit|users|users/${uuid}|users/${uuid}/bookings|users/${uuid}/access|account-queues/(appeals|approvals|overdue)|users/verifications|users/verifications/${uuid})$`,
+      `^(me|principals|sessions|audit|users|users/${uuid}|users/${uuid}/bookings|users/${uuid}/access|account-queues/(appeals|approvals|overdue)|users/verifications|users/verifications/${uuid}|operations/review/(dispute|report)/${uuid}|operations/health|operations/directory/(booking|dispute|report|subscription|grant)(/${uuid})?|operations/cases(/${uuid})?|analytics/(marketplace|finance)|analytics/exports/history)$`,
     ),
     POST: new RegExp(
-      `^(sessions|invitations|invitations/activate|users/${uuid}/access|users/verifications/${uuid}/decision|users/verifications/${uuid}/evidence/${uuid}/preview)$`,
+      `^(sessions|invitations|invitations/activate|users/${uuid}/access|users/verifications/${uuid}/decision|users/verifications/${uuid}/evidence/${uuid}/preview|operations/review/(dispute|report)/${uuid}/decision|operations/review/dispute/${uuid}/evidence/${uuid}/preview|operations/cases|operations/cases/${uuid}/notes|analytics/(marketplace|finance)/export)$`,
     ),
-    PATCH: new RegExp(`^principals/${uuid}$`),
+    PATCH: new RegExp(`^(principals/${uuid}|operations/cases/${uuid})$`),
     DELETE: new RegExp(`^sessions/${uuid}$`),
   };
   return !!routes[method]?.test(path);
@@ -37,9 +37,21 @@ export function cleanQuery(query: URLSearchParams) {
   const result = new URLSearchParams();
   for (const [key, value] of query) {
     if (
-      !['after', 'before', 'limit', 'q', 'role', 'verification', 'state', 'from', 'until'].includes(
-        key,
-      ) ||
+      ![
+        'after',
+        'before',
+        'limit',
+        'q',
+        'role',
+        'verification',
+        'state',
+        'from',
+        'until',
+        'status',
+        'category',
+        'reference',
+        'scheduled',
+      ].includes(key) ||
       value.length > (key === 'q' ? 80 : 50)
     )
       throw new Error('Invalid query');
@@ -69,6 +81,56 @@ export const PERMISSION_NAV: readonly {
   permission: string | null;
   module?: string;
 }[] = [
+  {
+    href: '/operations',
+    label: 'Marketplace operations',
+    permission: 'operations.read',
+    module: 'operations',
+  },
+  {
+    href: '/operations/booking',
+    label: 'Bookings',
+    permission: 'bookings.read',
+    module: 'operations',
+  },
+  {
+    href: '/operations/dispute',
+    label: 'Disputes',
+    permission: 'bookings.manage',
+    module: 'operations',
+  },
+  {
+    href: '/operations/report',
+    label: 'Moderation',
+    permission: 'reports.review',
+    module: 'operations',
+  },
+  {
+    href: '/operations/subscription',
+    label: 'Subscriptions',
+    permission: 'subscriptions.read',
+    module: 'operations',
+  },
+  {
+    href: '/operations/grant',
+    label: 'Membership grants',
+    permission: 'subscriptions.read',
+    module: 'operations',
+  },
+  { href: '/support', label: 'Support cases', permission: 'support.read', module: 'operations' },
+  {
+    href: '/analytics/marketplace',
+    label: 'Marketplace analytics',
+    permission: 'analytics.read',
+    module: 'analytics',
+  },
+  {
+    href: '/analytics/finance',
+    label: 'Revenue and subscriptions',
+    permission: 'finance.read',
+    module: 'analytics',
+  },
+  { href: '/reports', label: 'Export history', permission: 'reports.export', module: 'exports' },
   { href: '/dashboard', label: 'Overview', permission: null },
   { href: '/settings/admins', label: 'Administrators', permission: 'admins.manage' },
   { href: '/audit', label: 'Audit logs', permission: 'audit.read' },

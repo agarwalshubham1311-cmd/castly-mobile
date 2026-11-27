@@ -18,6 +18,9 @@ public class AdminService {
   @org.springframework.beans.factory.annotation.Value("${castly.admin.users-enabled:false}")
   private boolean usersEnabled;
 
+  @org.springframework.beans.factory.annotation.Autowired
+  private OperationsSettings operationsSettings;
+
   public AdminService(ActorDatabase data, AdminSettings settings) {
     this.data = data;
     this.settings = settings;
@@ -225,7 +228,7 @@ public class AdminService {
         false,
         db -> {
           var result = principal(db, id.user());
-          result.put("modules", Map.of("user_management", usersEnabled));
+          result.put("modules", Map.of("user_management", usersEnabled,"operations",operationsSettings.operations(),"analytics",operationsSettings.analytics(),"exports",operationsSettings.exports()));
           result.put(
               "expires_at",
               db.sql("select expires_at::text from admin_private.sessions where id=:s")

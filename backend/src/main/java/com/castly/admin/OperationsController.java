@@ -1,0 +1,78 @@
+package com.castly.admin;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.time.LocalDate;
+import java.util.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+import static com.castly.api.ActorDatabase.*;
+
+@RestController
+@RequestMapping("/api/v1/admin/operations")
+@Validated
+public class OperationsController {
+  private final AdminService admin;
+  private final OperationsService operations;
+  private final OperationsSettings settings;
+  public OperationsController(AdminService admin,OperationsService operations,OperationsSettings settings){this.admin=admin;this.operations=operations;this.settings=settings;}
+  @GetMapping("/directory/{kind}")
+  public OperationsService.Page directory(@AuthenticationPrincipal Jwt jwt,@RequestHeader("X-Castly-Admin-Session") UUID session,@PathVariable String kind,
+    @RequestParam(defaultValue="00000000-0000-0000-0000-000000000000") UUID after,@RequestParam(defaultValue="25") @Min(1) @Max(50) int limit,
+    @RequestParam(defaultValue="") @Size(max=60) String status,@RequestParam(defaultValue="") @Size(max=80) String category,
+    @RequestParam(required=false) UUID reference,@RequestParam(required=false) LocalDate from,@RequestParam(required=false) LocalDate until,@RequestParam(required=false) LocalDate scheduled,HttpServletRequest request){
+    settings.require(settings.operations());
+    return admin.authorized(jwt,session,request,OperationsService.permission(kind),"Review minimized operations directory",false,db->operations.directory(db,kind,after,limit,status,category,reference,from,until,scheduled));
+  }
+  @GetMapping("/directory/{kind}/{id}")
+  public Map<String,Object> detail(@AuthenticationPrincipal Jwt jwt,@RequestHeader("X-Castly-Admin-Session") UUID session,@PathVariable String kind,@PathVariable UUID id,HttpServletRequest request){
+    settings.require(settings.operations());
+    return admin.authorized(jwt,session,request,OperationsService.permission(kind),"Review operations detail",false,db->operations.detail(db,kind,id));
+  }
+  @GetMapping("/cases")
+  public OperationsService.Page cases(@AuthenticationPrincipal Jwt jwt,@RequestHeader("X-Castly-Admin-Session") UUID session,
+    @RequestParam(defaultValue="00000000-0000-0000-0000-000000000000") UUID after,@RequestParam(defaultValue="25") @Min(1) @Max(50) int limit,
+    @RequestParam(defaultValue="") @Size(max=40) String status,HttpServletRequest request){
+    settings.require(settings.operations());
+    return admin.authorized(jwt,session,request,"support.read","Review support cases",false,db->operations.cases(db,after,limit,status));
+  }
+  @GetMapping("/cases/{id}")
+  public Map<String,Object> caseDetail(@AuthenticationPrincipal Jwt jwt,@RequestHeader("X-Castly-Admin-Session") UUID session,@PathVariable UUID id,HttpServletRequest request){
+    settings.require(settings.operations());
+    return admin.authorized(jwt,session,request,"support.read","Review confidential support case",false,db->operations.caseDetail(db,id));
+  }
+  @PostMapping("/cases")
+  public Map<String,Object> create(@AuthenticationPrincipal Jwt jwt,@RequestHeader("X-Castly-Admin-Session") UUID session,@Valid @RequestBody OperationsService.CaseInput input,HttpServletRequest request){
+    settings.require(settings.operations());
+    return admin.authorized(jwt,session,request,"support.manage","Create operational support case",true,db->operations.createCase(db,input));
+  }
+  @PatchMapping("/cases/{id}")
+  public Map<String,Object> change(@AuthenticationPrincipal Jwt jwt,@RequestHeader("X-Castly-Admin-Session") UUID session,@PathVariable UUID id,@Valid @RequestBody OperationsService.CaseChange input,HttpServletRequest request){
+    settings.require(settings.operations());
+    return admin.authorized(jwt,session,request,"support.manage","Change operational case state or assignment",true,db->operations.changeCase(db,id,input));
+  }
+  public record Note(@NotNull UUID requestKey,@NotBlank @Size(min=3,max=2000) String note){}
+  @PostMapping("/cases/{id}/notes")
+  public Map<String,Object> note(@AuthenticationPrincipal Jwt jwt,@RequestHeader("X-Castly-Admin-Session") UUID session,@PathVariable UUID id,@Valid @RequestBody Note input,HttpServletRequest request){
+    settings.require(settings.operations());
+    return admin.authorized(jwt,session,request,"support.manage","Append confidential investigation note",true,db->{
+      one(db.sql("select id from admin_private.support_cases where id=:id").param("id",id));
+      var prior=rows(db.sql("select id,case_id,note,created_at from admin_private.case_notes where actor_id=private.request_user_id() and request_key=:key").param("key",input.requestKey()));
+      if(!prior.isEmpty()){
+        var v=prior.getFirst();if(!v.get("case_id").toString().equals(id.toString())||!v.get("note").equals(input.note().trim())) throw OperationsService.conflict();return v;
+      }
+      return one(db.sql("insert into admin_private.case_notes(case_id,request_key,note) values(:id,:key,:note) returning id,case_id,note,created_at").param("id",id).param("key",input.requestKey()).param("note",input.note().trim()));
+    });
+  }
+  @GetMapping("/health")
+  public Map<String,Object> health(@AuthenticationPrincipal Jwt jwt,@RequestHeader("X-Castly-Admin-Session") UUID session,HttpServletRequest request){
+    settings.require(settings.operations());
+    return admin.authorized(jwt,session,request,"operations.read","Review safe application health",false,db->{
+      db.sql("select 1").query(Integer.class).single();
+      return Map.of("api","UP","database","UP","observed_at",java.time.Instant.now(),"delivery_queue","UNAVAILABLE: separate worker telemetry contract required","latency","UNAVAILABLE: no persisted reporting histogram","sla","UNCONFIGURED");
+    });
+  }
+}

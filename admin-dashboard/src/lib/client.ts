@@ -36,7 +36,12 @@ export interface Principal {
   version: number;
   permissions?: string[];
   expires_at?: string;
-  modules?: { user_management: boolean };
+  modules?: {
+    user_management: boolean;
+    operations?: boolean;
+    analytics?: boolean;
+    exports?: boolean;
+  };
 }
 export interface AdminSession {
   expired: boolean;

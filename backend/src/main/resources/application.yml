@@ -25,6 +25,9 @@ spring:
       accept-float-as-int: false
 castly:
   admin:
+    operations-enabled: ${CASTLY_ADMIN_OPERATIONS_ENABLED:false}
+    analytics-enabled: ${CASTLY_ADMIN_ANALYTICS_ENABLED:false}
+    exports-enabled: ${CASTLY_ADMIN_EXPORTS_ENABLED:false}
     enabled: ${CASTLY_ADMIN_ENABLED:false}
     audit-key: ${CASTLY_ADMIN_AUDIT_KEY:}
     users-enabled: ${CASTLY_ADMIN_USERS_ENABLED:false}

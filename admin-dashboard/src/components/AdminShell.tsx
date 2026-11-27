@@ -85,7 +85,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             {PERMISSION_NAV.filter(
               (x) =>
                 (!x.permission || user.permissions?.includes(x.permission)) &&
-                (!x.module || user.modules?.user_management),
+                (!x.module || user.modules?.[x.module as keyof NonNullable<Principal['modules']>]),
             ).map((x) => (
               <Link
                 key={x.href}
@@ -101,11 +101,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <p className="eyebrow">Pending milestones</p>
           {[
             ...(user.modules?.user_management ? [] : ['Users', 'Verifications']),
-            'Bookings',
-            'Reports',
-            'Moderation',
-            'Subscriptions',
-            'Analytics',
+            ...(user.modules?.operations ? [] : ['Bookings', 'Moderation', 'Subscriptions']),
+            ...(user.modules?.analytics ? [] : ['Analytics']),
+            ...(user.modules?.exports ? [] : ['Reports']),
           ].map((x) => (
             <div key={x} className="planned">
               {x} · not enabled
