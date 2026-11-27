@@ -31,6 +31,10 @@ public class SafetyService {
     this.schema = schema;
   }
 
+  public void requireEnabled() {
+    TrustAccess.enabled(enabled);
+  }
+
   public void contact(JdbcClient db, UUID a, UUID b) {
     if (!schema.blockingReady()) return;
     db.sql("select trust_private.lock_pair(:a,:b)").param("a", a).param("b", b).query().singleRow();
