@@ -314,19 +314,26 @@ export function OperationDetail({ kind, id }: { kind: Kind; id: string }) {
     </>
   );
 }
-export function SupportDirectory() {
+export function SupportDirectory({ investigation = false }: { investigation?: boolean }) {
+  const section = investigation ? 'investigations' : 'support',
+    channel = investigation ? 'investigations' : 'cases';
   const me = useAdmin(),
-    allowed = !!me.modules?.operations && !!me.permissions?.includes('support.read');
+    allowed =
+      !!me.modules?.operations &&
+      !!me.permissions?.includes(investigation ? 'trust.investigate' : 'support.read');
   const [after, setAfter] = useState(zero),
     [status, setStatus] = useState('');
   const result = useResource<Page<SupportCase>>(
-    `operations/cases?after=${after}&status=${status}`,
+    `operations/${channel}?after=${after}&status=${status}`,
     allowed,
   );
   return (
     <>
       <p className="eyebrow">Operations / Support</p>
-      <h1>Support cases</h1>
+      <h1>{investigation ? 'Trust investigations' : 'Support cases'}</h1>
+      {allowed && (
+        <CreateOperationalCase investigation={investigation} onCreated={() => result.retry()} />
+      )}
       <p>
         Operational coordination. SLA targets are unconfigured; no deadlines or penalties are
         inferred.
@@ -366,7 +373,7 @@ export function SupportDirectory() {
                 {result.data.items.map((v) => (
                   <tr key={v.id}>
                     <td>
-                      <Link href={'/support/' + v.id}>{v.id}</Link>
+                      <Link href={'/' + section + '/' + v.id}>{v.id}</Link>
                       <div>{v.category}</div>
                     </td>
                     <td>{v.status}</td>
@@ -404,10 +411,19 @@ interface CaseDetail {
   notes: { id: string; note: string; created_at: string }[];
   sla: string;
 }
-export function SupportDetail({ id }: { id: string }) {
+export function SupportDetail({
+  id,
+  investigation = false,
+}: {
+  id: string;
+  investigation?: boolean;
+}) {
+  const channel = investigation ? 'investigations' : 'cases';
   const me = useAdmin(),
-    allowed = !!me.modules?.operations && !!me.permissions?.includes('support.read'),
-    result = useResource<CaseDetail>('operations/cases/' + id, allowed);
+    allowed =
+      !!me.modules?.operations &&
+      !!me.permissions?.includes(investigation ? 'trust.investigate' : 'support.read'),
+    result = useResource<CaseDetail>('operations/' + channel + '/' + id, allowed);
   const [status, setStatus] = useState('IN_PROGRESS'),
     [assigned, setAssigned] = useState(''),
     [note, setNote] = useState(''),
@@ -418,7 +434,7 @@ export function SupportDetail({ id }: { id: string }) {
     setPending(true);
     setError('');
     try {
-      await api('operations/cases/' + id, 'PATCH', {
+      await api('operations/' + channel + '/' + id, 'PATCH', {
         version: result.data!.record.version,
         status,
         assigned_to: assigned || result.data!.record.assigned_to || me.user_id,
@@ -436,7 +452,7 @@ export function SupportDetail({ id }: { id: string }) {
     setPending(true);
     setError('');
     try {
-      await api('operations/cases/' + id + '/notes', 'POST', {
+      await api('operations/' + channel + '/' + id + '/notes', 'POST', {
         request_key: crypto.randomUUID(),
         note,
       });
@@ -450,7 +466,9 @@ export function SupportDetail({ id }: { id: string }) {
   }
   return (
     <>
-      <Link href="/support">Back to support cases</Link>
+      <Link href={investigation ? '/investigations' : '/support'}>
+        Back to {investigation ? 'investigations' : 'support cases'}
+      </Link>
       <h1>Support investigation</h1>
       <p className="ops-reference">{id}</p>
       <Notice allowed={allowed} {...result} />
@@ -477,7 +495,7 @@ export function SupportDetail({ id }: { id: string }) {
               ))}
             </ol>
           </section>
-          {me.permissions?.includes('support.manage') && (
+          {me.permissions?.includes(investigation ? 'trust.investigate' : 'support.manage') && (
             <section className="card">
               <h2>Guarded case transition</h2>
               <p>
@@ -512,7 +530,7 @@ export function SupportDetail({ id }: { id: string }) {
                 </li>
               ))}
             </ul>
-            {me.permissions?.includes('support.manage') && (
+            {me.permissions?.includes(investigation ? 'trust.investigate' : 'support.manage') && (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -556,6 +574,9 @@ export function OperationsOverview() {
   const me = useAdmin(),
     allowed = !!me.modules?.operations && !!me.permissions?.includes('operations.read'),
     result = useResource<Record<string, string>>('operations/health', allowed);
+  const summary = useResource<
+    { kind: string; status: string; value: number; updated_at: string }[]
+  >('operations/summary', allowed);
   return (
     <>
       <p className="eyebrow">Operations studio</p>
@@ -564,6 +585,36 @@ export function OperationsOverview() {
         Permission-aware oversight. Source facts remain distinct from allegations and unavailable
         telemetry.
       </p>
+      <section className="card">
+        <h2>Live operational workload</h2>
+        <Notice allowed={allowed} {...summary} />
+        <div className="ops-grid">
+          {summary.data?.map((v) => (
+            <Link
+              className="card"
+              key={v.kind + '/' + v.status}
+              href={
+                v.kind === 'case'
+                  ? '/support'
+                  : v.kind === 'investigation'
+                    ? '/investigations'
+                    : '/operations/' + v.kind
+              }
+            >
+              <p className="eyebrow">
+                {v.kind} / {v.status}
+              </p>
+              <h3>{v.value}</h3>
+              <p className="muted">Updated {v.updated_at}</p>
+            </Link>
+          ))}
+        </div>
+        <p>
+          Current source states, all creation dates. Upcoming bookings use scheduled-date filters.
+          SLA overdue counts are unconfigured; provider reconciliation failures and scheduler
+          failures are unavailable without durable source records.
+        </p>
+      </section>
       <div className="ops-grid">
         {Object.entries(directories)
           .filter(([, v]) => me.permissions?.includes(v.permission))
@@ -603,5 +654,105 @@ export function OperationsOverview() {
         </p>
       </section>
     </>
+  );
+}
+
+function CreateOperationalCase({
+  investigation,
+  onCreated,
+}: {
+  investigation: boolean;
+  onCreated: () => void;
+}) {
+  const me = useAdmin();
+  const [category, setCategory] = useState('user'),
+    [reference, setReference] = useState(''),
+    [error, setError] = useState(''),
+    [confirm, setConfirm] = useState(false),
+    [pending, setPending] = useState(false);
+  const allowed = me.permissions?.includes(investigation ? 'trust.investigate' : 'support.manage');
+  async function create() {
+    setPending(true);
+    setError('');
+    try {
+      await api(
+        'operations/' + (investigation ? 'investigations' : 'cases'),
+        'POST',
+        investigation
+          ? { request_key: crypto.randomUUID(), report_id: reference, priority: 'NORMAL' }
+          : {
+              request_key: crypto.randomUUID(),
+              category,
+              resource_id: reference,
+              priority: 'NORMAL',
+            },
+      );
+      setConfirm(false);
+      setReference('');
+      onCreated();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Case creation failed');
+    } finally {
+      setPending(false);
+    }
+  }
+  if (!allowed) return null;
+  return (
+    <section className="card">
+      <h2>{investigation ? 'Investigate an existing report' : 'Open a related case'}</h2>
+      <p>
+        {investigation
+          ? 'Reports are unverified allegations until an authorized reviewer decides them. No risk scores or automated account action.'
+          : 'Only existing records you are authorized to review may be linked. No new account, financial or dispute authority is granted.'}
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          setConfirm(true);
+        }}
+      >
+        {!investigation && (
+          <label>
+            Related entity
+            <select value={category} onChange={(e) => setCategory(e.target.value)}>
+              {[
+                'user',
+                'talent',
+                'booking',
+                'verification',
+                'restriction',
+                'appeal',
+                'subscription',
+                'dispute',
+                'report',
+              ].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label>
+          {investigation ? 'Existing report UUID' : 'Related record UUID'}
+          <input
+            required
+            pattern="[0-9a-fA-F-]{36}"
+            value={reference}
+            onChange={(e) => setReference(e.target.value)}
+          />
+        </label>
+        <button disabled={pending}>Review case creation</button>
+      </form>
+      {error && <p role="alert">{error}</p>}
+      {confirm && (
+        <ConfirmDialog title="Confirm confidential case creation" onClose={() => setConfirm(false)}>
+          <p>
+            Recent MFA and related-resource permission will be rechecked. SLA remains unconfigured.
+          </p>
+          <button disabled={pending} onClick={create}>
+            Create case
+          </button>
+        </ConfirmDialog>
+      )}
+    </section>
   );
 }

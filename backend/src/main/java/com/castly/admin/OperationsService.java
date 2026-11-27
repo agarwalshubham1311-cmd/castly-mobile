@@ -51,8 +51,9 @@ public class OperationsService {
     result.put("evidence","UNAVAILABLE here: use the existing roster, consent and recent-MFA evidence workflow.");
     return result;
   }
-  public Page cases(JdbcClient db,UUID after,int limit,String status) {
-    return page(rows(db.sql("select id,category,resource_id,priority,status,assigned_to,version,created_at,updated_at,due_at from admin_private.support_cases where id>:after and (:status='' or status=:status) order by id limit :limit").param("after",after).param("status",status).param("limit",limit+1)),limit);
+  public Page cases(JdbcClient db,UUID after,int limit,String status) { return cases(db,after,limit,status,false); }
+  public Page cases(JdbcClient db,UUID after,int limit,String status,boolean investigation) {
+    return page(rows(db.sql("select id,category,resource_id,priority,status,assigned_to,version,created_at,updated_at,due_at from admin_private.support_cases where category"+(investigation?"=":"<>")+"'investigation' and id>:after and (:status='' or status=:status) order by id limit :limit").param("after",after).param("status",status).param("limit",limit+1)),limit);
   }
   public Map<String,Object> caseDetail(JdbcClient db,UUID id) {
     return Map.of("record",one(db.sql("select * from admin_private.support_cases where id=:id").param("id",id)),
@@ -71,13 +72,23 @@ public class OperationsService {
     String kind=switch(input.category()){case "booking","dispute","report","subscription" -> input.category();default -> null;};
     if(kind!=null) one(db.sql("select id from admin_private.ops_records where kind=:kind and id=:id").param("kind",kind).param("id",input.resourceId()));
     else if(List.of("user","talent").contains(input.category())) one(db.sql("select user_id from admin_private.user_directory where user_id=:id").param("id",input.resourceId()));
-    else throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"This reference type requires its reviewed case-link contract");
+    else if(input.category().equals("verification")) one(db.sql("select request_id from admin_private.verification_summaries where request_id=:id").param("id",input.resourceId()));
+    else if(input.category().equals("restriction")) one(db.sql("select id from enforcement_private.decisions where id=:id").param("id",input.resourceId()));
+    else if(input.category().equals("appeal")) one(db.sql("select id from enforcement_private.appeals where id=:id").param("id",input.resourceId()));
+    else if(input.category().equals("investigation")) one(db.sql("select id from admin_private.ops_records where kind='report' and id=:id").param("id",input.resourceId()));
+    else throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unsupported case reference");
     return one(db.sql("insert into admin_private.support_cases(request_key,category,resource_id,priority) values(:key,:category,:resource,:priority) returning *").param("key",input.requestKey()).param("category",input.category()).param("resource",input.resourceId()).param("priority",input.priority()));
   }
   public Map<String,Object> changeCase(JdbcClient db,UUID id,CaseChange input) {
     var updated=rows(db.sql("update admin_private.support_cases set status=:status,assigned_to=:assigned,priority=:priority,version=version+1 where id=:id and version=:version returning *").param("status",input.status()).param("assigned",input.assignedTo()).param("priority",input.priority()).param("id",id).param("version",input.version()));
     if(updated.isEmpty()) throw conflict();
     return updated.getFirst();
+  }
+  public Map<String,Object> appendNote(JdbcClient db,UUID id,UUID key,String note) {
+    one(db.sql("select id from admin_private.support_cases where id=:id").param("id",id));
+    var existing=rows(db.sql("select id,case_id,note,created_at from admin_private.case_notes where actor_id=private.request_user_id() and request_key=:key").param("key",key));
+    if(!existing.isEmpty()){var v=existing.getFirst();if(!v.get("case_id").toString().equals(id.toString())||!v.get("note").equals(note.trim()))throw conflict();return v;}
+    return one(db.sql("insert into admin_private.case_notes(case_id,request_key,note) values(:id,:key,:note) returning id,case_id,note,created_at").param("id",id).param("key",key).param("note",note.trim()));
   }
   static ResponseStatusException conflict(){return new ResponseStatusException(HttpStatus.CONFLICT,"Case changed or request key reused; reload before retrying");}
   public record CaseInput(@jakarta.validation.constraints.NotNull UUID requestKey,@jakarta.validation.constraints.Pattern(regexp="user|talent|booking|verification|restriction|appeal|subscription|dispute|report|investigation") @jakarta.validation.constraints.NotNull String category,@jakarta.validation.constraints.NotNull UUID resourceId,@jakarta.validation.constraints.Pattern(regexp="LOW|NORMAL|HIGH|URGENT") @jakarta.validation.constraints.NotNull String priority){}

@@ -67,6 +67,11 @@ public class OperationsController {
       return one(db.sql("insert into admin_private.case_notes(case_id,request_key,note) values(:id,:key,:note) returning id,case_id,note,created_at").param("id",id).param("key",input.requestKey()).param("note",input.note().trim()));
     });
   }
+  @GetMapping("/summary")
+  public List<Map<String,Object>> summary(@AuthenticationPrincipal Jwt jwt,@RequestHeader("X-Castly-Admin-Session") UUID session,HttpServletRequest request){
+    settings.require(settings.operations());
+    return admin.authorized(jwt,session,request,"operations.read","Review permission-filtered live operational counters",false,db->rows(db.sql("select kind,status,value,updated_at from admin_private.ops_totals where kind in('booking','dispute','report','case','subscription','grant','investigation') order by kind,status limit 100")));
+  }
   @GetMapping("/health")
   public Map<String,Object> health(@AuthenticationPrincipal Jwt jwt,@RequestHeader("X-Castly-Admin-Session") UUID session,HttpServletRequest request){
     settings.require(settings.operations());

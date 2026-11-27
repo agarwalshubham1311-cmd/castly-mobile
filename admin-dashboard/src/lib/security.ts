@@ -2,12 +2,12 @@ const uuid = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-
 export function allowedBackend(method: string, path: string) {
   const routes: Record<string, RegExp> = {
     GET: new RegExp(
-      `^(me|principals|sessions|audit|users|users/${uuid}|users/${uuid}/bookings|users/${uuid}/access|account-queues/(appeals|approvals|overdue)|users/verifications|users/verifications/${uuid}|operations/review/(dispute|report)/${uuid}|operations/health|operations/directory/(booking|dispute|report|subscription|grant)(/${uuid})?|operations/cases(/${uuid})?|analytics/(marketplace|finance)|analytics/exports/history)$`,
+      `^(me|principals|sessions|audit|users|users/${uuid}|users/${uuid}/bookings|users/${uuid}/access|account-queues/(appeals|approvals|overdue)|users/verifications|users/verifications/${uuid}|operations/review/(dispute|report)/${uuid}|operations/(health|summary)|operations/directory/(booking|dispute|report|subscription|grant)(/${uuid})?|operations/(cases|investigations)(/${uuid})?|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)|analytics/exports/history)$`,
     ),
     POST: new RegExp(
-      `^(sessions|invitations|invitations/activate|users/${uuid}/access|users/verifications/${uuid}/decision|users/verifications/${uuid}/evidence/${uuid}/preview|operations/review/(dispute|report)/${uuid}/decision|operations/review/dispute/${uuid}/evidence/${uuid}/preview|operations/cases|operations/cases/${uuid}/notes|analytics/(marketplace|finance)/export)$`,
+      `^(sessions|invitations|invitations/activate|users/${uuid}/access|users/verifications/${uuid}/decision|users/verifications/${uuid}/evidence/${uuid}/preview|operations/review/(dispute|report)/${uuid}/decision|operations/review/dispute/${uuid}/evidence/${uuid}/preview|operations/(cases|investigations)|operations/(cases|investigations)/${uuid}/notes|analytics/(marketplace|finance)/export)$`,
     ),
-    PATCH: new RegExp(`^(principals/${uuid}|operations/cases/${uuid})$`),
+    PATCH: new RegExp(`^(principals/${uuid}|operations/(cases|investigations)/${uuid})$`),
     DELETE: new RegExp(`^sessions/${uuid}$`),
   };
   return !!routes[method]?.test(path);
@@ -131,6 +131,18 @@ export const PERMISSION_NAV: readonly {
     module: 'analytics',
   },
   { href: '/reports', label: 'Export history', permission: 'reports.export', module: 'exports' },
+  {
+    href: '/investigations',
+    label: 'Trust investigations',
+    permission: 'trust.investigate',
+    module: 'operations',
+  },
+  ...(['executive', 'growth', 'engagement', 'trust', 'operations'] as const).map((report) => ({
+    href: '/analytics/' + report,
+    label: report[0].toUpperCase() + report.slice(1) + ' analytics',
+    permission: 'analytics.read',
+    module: 'analytics',
+  })),
   { href: '/dashboard', label: 'Overview', permission: null },
   { href: '/settings/admins', label: 'Administrators', permission: 'admins.manage' },
   { href: '/audit', label: 'Audit logs', permission: 'audit.read' },
