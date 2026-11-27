@@ -223,6 +223,24 @@ try {
     ],
     { input: fs.readFileSync(path.join(root, 'backend/scripts/m72-browser-fixtures.sql'), 'utf8') },
   );
+  run(
+    'docker',
+    [
+      'exec',
+      '-i',
+      'castly-spring-test-db',
+      'psql',
+      '-U',
+      'postgres',
+      '-d',
+      'castly_spring_test',
+      '-v',
+      'ON_ERROR_STOP=1',
+    ],
+    {
+      input: fs.readFileSync(path.join(root, 'backend/scripts/m734-browser-fixtures.sql'), 'utf8'),
+    },
+  );
   await new Promise((r) => fixture.listen(19198, '127.0.0.1', r));
   const javaLog = fs.openSync(path.join(os.tmpdir(), 'castly-admin-e2e-java.log'), 'w');
   logs.push(javaLog);
@@ -241,8 +259,13 @@ try {
         JWT_SIGNING_MODE: 'jwks',
         CASTLY_ADMIN_ENABLED: 'true',
         CASTLY_ADMIN_USERS_ENABLED: 'true',
+        CASTLY_ADMIN_OPERATIONS_ENABLED: 'true',
+        CASTLY_ADMIN_ANALYTICS_ENABLED: 'true',
+        CASTLY_ADMIN_EXPORTS_ENABLED: 'true',
         CASTLY_ADMIN_ENFORCEMENT_ENABLED: 'true',
         CASTLY_VERIFICATION_ENABLED: 'true',
+        CASTLY_DISPUTES_ENABLED: 'true',
+        CASTLY_SAFETY_REPORTING_ENABLED: 'true',
         SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_local_fixture',
         CASTLY_ADMIN_AUDIT_KEY: 'local-fixture-audit-key-32-characters-long',
         CASTLY_SUBSCRIPTIONS_ENABLED: 'false',

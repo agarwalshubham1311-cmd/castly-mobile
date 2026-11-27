@@ -311,6 +311,10 @@ async function until(url) {
       .getByRole('textbox', { name: 'Campaign description' })
       .fill(`Actors with video for a reel in Mumbai under INR 20000 on ${phase5Day}`);
     await a.getByRole('button', { name: 'Parse campaign locally' }).click();
+    // Editing a field intentionally invalidates pending parsing; wait for the committed draft.
+    await a.getByText('Review every inferred field and choose the budget unit before confirming.', { exact: true }).waitFor();
+    assert.equal(await a.getByRole('textbox', { name: 'Start date (YYYY-MM-DD)', exact: true }).inputValue(), phase5Day);
+    assert.equal(await a.getByRole('textbox', { name: 'End date (YYYY-MM-DD)', exact: true }).inputValue(), phase5Day);
     await a.getByRole('textbox', { name: 'City (public profile label)' }).waitFor();
     await a.getByRole('checkbox', { name: 'Budget is an indicative per-day rate ceiling' }).click();
     await a.getByRole('checkbox', { name: 'I confirm these structured campaign fields' }).click();

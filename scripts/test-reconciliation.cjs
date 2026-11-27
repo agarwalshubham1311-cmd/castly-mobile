@@ -116,6 +116,11 @@ for (const withOldRpcs of [false, true]) {
   file(db, 'tests/admin-users.sql');
   file(db, 'migrations/20261126100000_account_enforcement.sql');
   file(db, 'tests/admin-enforcement.sql');
+  file(db, 'migrations/20261127100000_marketplace_operations.sql');
+  file(db, 'migrations/20261127110000_operations_analytics.sql');
+  file(db, 'migrations/20261127120000_consented_activity_aggregates.sql');
+  file(db, 'migrations/20261127130000_safe_queue_telemetry.sql');
+  file(db, 'tests/admin-operations-analytics.sql');
   console.log(`PASS ${db}: inventory, refusal gates, preparation preserving legacy M1, API/RLS/Storage actors, cutover, data and ledger preservation`);
 }
 console.log(`PASS reconciliation scenarios: ${assertions} SQL assertions/catalog gates on disposable PostgreSQL; no hosted database contacted.`);

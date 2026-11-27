@@ -384,3 +384,178 @@ test('M7.2 restricted-role suspension and independent appeal preserve account pr
   ).toEqual([]);
   await context.close();
 });
+
+test('M73 and M74 real BFF operations, confidential cases, suppressed analytics and exports', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(180000);
+  // Next owns an empty route-announcement alert; check every nonempty error message.
+  await signin(page, 'super@example.test');
+  await expect(page.getByRole('heading', { name: 'Administrator overview' })).toBeVisible();
+  await page.goto('/operations');
+  await expect(
+    page.getByRole('heading', { name: 'Marketplace operations', exact: true }),
+  ).toBeVisible();
+  const dir =
+    process.env.CASTLY_ADMIN_SCREENSHOT_DIR ??
+    path.join(process.cwd(), '../artifacts/phase7/m73-m74/screenshots');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const route of [
+    'operations',
+    'operations/booking',
+    'operations/dispute',
+    'operations/report',
+    'operations/subscription',
+    'operations/grant',
+    'investigations',
+    'support',
+    'analytics/marketplace',
+    'analytics/finance',
+    'analytics/executive',
+    'analytics/growth',
+    'analytics/engagement',
+    'analytics/trust',
+    'analytics/operations',
+    'reports',
+  ]) {
+    await page.goto('/' + route);
+    await expect(page.getByRole('status')).toHaveCount(0);
+    await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
+    for (const width of [360, 390, 430, 1440]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+      await expect
+        .poll(
+          () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+          { message: `No page overflow for ${route} at ${width}px` },
+        )
+        .toBe(true);
+      await page.screenshot({
+        path: path.join(dir, route.replaceAll('/', '-') + '-' + width + '.png'),
+        fullPage: true,
+      });
+    }
+    expect(
+      (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations,
+    ).toEqual([]);
+  }
+  for (const [kind, id] of [
+    ['booking', '73400000-0000-0000-0000-000000000001'],
+    ['dispute', '73400000-0000-0000-0000-000000000003'],
+    ['report', '73400000-0000-0000-0000-000000000002'],
+    ['subscription', '73400000-0000-0000-0000-000000000004'],
+    ['grant', '73400000-0000-0000-0000-000000000005'],
+  ]) {
+    await page.goto(`/operations/${kind}/${id}`);
+    await expect(page.getByRole('heading', { name: 'Record oversight' })).toBeVisible();
+    await expect(page.getByRole('status')).toHaveCount(0);
+    await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
+    if (kind === 'dispute' || kind === 'report') {
+      await page.getByRole('button', { name: 'Load private review context' }).click();
+      await expect(page.getByRole('heading', { name: 'Participant statement' })).toBeVisible();
+    }
+    for (const width of [360, 390, 430, 1440]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+        .toBe(true);
+      await page.screenshot({
+        path: path.join(dir, `${kind}-detail-${width}.png`),
+        fullPage: true,
+      });
+    }
+  }
+  const caseId = await page.evaluate(async (user) => {
+    const r = await fetch('/api/backend/operations/cases', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        request_key: crypto.randomUUID(),
+        category: 'user',
+        resource_id: user,
+        priority: 'NORMAL',
+      }),
+    });
+    if (!r.ok) throw new Error('Case fixture failed: ' + r.status);
+    return (await r.json()).id;
+  }, u(2));
+  await page.goto('/support/' + caseId);
+  await expect(page.getByRole('heading', { name: 'OPEN', exact: true })).toBeVisible();
+  await page.getByLabel('New status').selectOption('ASSIGNED');
+  await page.getByRole('button', { name: 'Review transition', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'ASSIGNED', exact: true })).toBeVisible();
+  await page
+    .getByLabel('Investigation note')
+    .fill('Confidential local-only synthetic investigation');
+  await page.getByRole('button', { name: 'Append note' }).click();
+  await expect(
+    page.getByText('Confidential local-only synthetic investigation', { exact: true }),
+  ).toBeVisible();
+  for (const width of [360, 390, 430, 1440]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+    await page.screenshot({ path: path.join(dir, `support-detail-${width}.png`), fullPage: true });
+  }
+  await page.goto('/support');
+  const retryKeys: string[] = [],
+    retryIds: string[] = [];
+  await page.route('**/api/backend/operations/cases', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    retryKeys.push(route.request().postDataJSON().request_key);
+    const response = await route.fetch();
+    expect(response.ok()).toBe(true);
+    retryIds.push((await response.json()).id);
+    if (retryKeys.length === 1) await route.abort('failed');
+    else await route.fulfill({ response });
+  });
+  await page.getByLabel('Related record UUID').fill(u(2));
+  await page.getByRole('button', { name: 'Review case creation' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Create case', exact: true }).click();
+  await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Create case', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(retryKeys).toHaveLength(2);
+  expect(new Set(retryKeys).size).toBe(1);
+  expect(new Set(retryIds).size).toBe(1);
+  await page.unroute('**/api/backend/operations/cases');
+  await page.goto('/analytics/marketplace');
+  await page.getByRole('button', { name: 'Review CSV export' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Confirm download' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^castly-marketplace-\d{4}-\d{2}-\d{2}\.csv$/);
+  const stream = await file.createReadStream();
+  let csv = '';
+  for await (const chunk of stream!) csv += chunk.toString();
+  expect(csv).toContain('day,kind,status,value,suppressed,updated_at');
+  expect(csv).not.toContain('Confidential local-only');
+  await page.goto('/reports');
+  await expect(page.getByRole('cell', { name: 'marketplace', exact: true })).toBeVisible();
+  const denied = await page.evaluate(async () => {
+    const r = await fetch(
+      '/api/backend/operations/directory/booking/00000000-0000-0000-0000-000000000001',
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{"status":"completed"}',
+      },
+    );
+    return r.status;
+  });
+  expect(denied).toBe(404);
+  const context = await browser.newContext();
+  const analyst = await context.newPage();
+  await signin(analyst, 'analyst@example.test');
+  await expect(analyst.getByRole('heading', { name: 'Administrator overview' })).toBeVisible();
+  await analyst.goto('/analytics/finance');
+  await expect(analyst.getByRole('alert').filter({ hasText: /\S/ })).toContainText(
+    'Permission required',
+  );
+  expect(
+    await analyst.evaluate(
+      async () =>
+        (await fetch('/api/backend/analytics/finance?from=2026-11-01&until=2026-11-27')).status,
+    ),
+  ).toBe(403);
+  await context.close();
+});

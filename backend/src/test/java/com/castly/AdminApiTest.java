@@ -29,6 +29,9 @@ import org.springframework.test.web.servlet.*;
       "castly.jwt.mode=jwks",
       "castly.admin.enabled=true",
       "castly.admin.users-enabled=true",
+      "castly.admin.operations-enabled=true",
+      "castly.admin.analytics-enabled=true",
+      "castly.admin.exports-enabled=true",
       "castly.admin.enforcement-enabled=true",
       "castly.subscriptions.enabled=true",
       "castly.trust.verification-enabled=true",
@@ -1714,5 +1717,162 @@ class AdminApiTest {
     accountCommand(31, first, 80, "APPROVE", approval).andExpect(status().isForbidden());
     accountCommand(41, approver, 80, "APPROVE", approval).andExpect(status().isOk());
     assertEquals("ACTIVE", accountState(41, approver, 80));
+  }
+
+  @Test
+  void m73DirectoriesRespectSessionsPermissionsAndPrivateSources() throws Exception {
+    String support=login(33),analyst=login(34),finance=login(35),superAdmin=login(31);
+    call("GET","/operations/health",31,superAdmin,null).andExpect(status().isOk()).andExpect(jsonPath("$.database").value("UP")).andExpect(jsonPath("$.queue_scope").isString());
+    call("GET","/operations/health",33,support,null).andExpect(status().isForbidden());
+    call("GET","/operations/directory/booking?limit=2",33,support,null).andExpect(status().isOk());
+    call("GET","/operations/directory/subscription",33,support,null).andExpect(status().isForbidden());
+    call("GET","/operations/directory/booking",34,analyst,null).andExpect(status().isForbidden());
+    call("GET","/operations/directory/subscription",35,finance,null).andExpect(status().isOk());
+    call("GET","/operations/directory/booking?limit=51",31,superAdmin,null).andExpect(status().isBadRequest());
+    call("GET","/operations/directory/booking?reference=bad",31,superAdmin,null).andExpect(status().isBadRequest());
+    call("GET","/operations/directory/booking?from=2020-01-01&until=2025-01-01",31,superAdmin,null).andExpect(status().isBadRequest());
+    call("GET","/operations/directory/booking",33,UUID.randomUUID().toString(),null).andExpect(status().isForbidden());
+    call("GET","/operations/directory/booking",33,support,null,"aal1",0).andExpect(status().isForbidden());
+    call("PATCH","/operations/directory/booking/"+UUID.randomUUID(),31,superAdmin,"{\"status\":\"completed\"}").andExpect(status().isMethodNotAllowed());
+  }
+
+  String m73Case(String session) throws Exception {
+    String request=json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"category","user","resource_id",u(2),"priority","NORMAL"));
+    return object(call("POST","/operations/cases",31,session,request).andExpect(status().isOk())).get("id").toString();
+  }
+
+  @Test
+  void m73CasesAreIdempotentGuardedAuditedAndConfidential() throws Exception {
+    String s=login(31),analyst=login(34),key=UUID.randomUUID().toString();
+    String input=json.writeValueAsString(Map.of("request_key",key,"category","user","resource_id",u(2),"priority","NORMAL"));
+    var created=object(call("POST","/operations/cases",31,s,input).andExpect(status().isOk()));
+    String id=created.get("id").toString();
+    assertEquals(id,object(call("POST","/operations/cases",31,s,input).andExpect(status().isOk())).get("id"));
+    call("POST","/operations/cases",31,s,input.replace("NORMAL","HIGH")).andExpect(status().isConflict());
+    call("POST","/operations/cases",31,s,input,"aal2",400).andExpect(status().isForbidden());
+    call("GET","/operations/cases/"+id,34,analyst,null).andExpect(status().isForbidden());
+    String assign=json.writeValueAsString(Map.of("version",1,"status","ASSIGNED","assigned_to",u(33),"priority","HIGH"));
+    call("PATCH","/operations/cases/"+id,31,s,assign).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(2));
+    call("POST","/operations/cases",31,s,input).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id)).andExpect(jsonPath("$.priority").value("HIGH"));
+    call("PATCH","/operations/cases/"+id,31,s,assign).andExpect(status().isConflict());
+    String n=json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"note","Confidential synthetic investigation only"));
+    call("POST","/operations/cases/"+id+"/notes",31,s,n).andExpect(status().isOk());
+    call("POST","/operations/cases/"+id+"/notes",31,s,n).andExpect(status().isOk());
+    var detail=object(call("GET","/operations/cases/"+id,31,s,null).andExpect(status().isOk()));
+    assertEquals(1,((List<?>)detail.get("notes")).size());assertEquals(2,((List<?>)detail.get("history")).size());
+    assertTrue(call("GET","/audit?limit=50",31,s,null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString().contains("support.note.appended"));
+  }
+
+  @Test
+  void m73CaseConcurrencyHasOneWinnerAndPreservesAssignment() throws Exception {
+    String s=login(31),other=login(36),id=m73Case(s);
+    String change=json.writeValueAsString(Map.of("version",1,"status","ASSIGNED","assigned_to",u(33),"priority","NORMAL"));
+    var start=new CountDownLatch(1);
+    var executor=Executors.newFixedThreadPool(2);
+    try {
+      var one=executor.submit(()->{start.await();return call("PATCH","/operations/cases/"+id,31,s,change).andReturn().getResponse().getStatus();});
+      var two=executor.submit(()->{start.await();return call("PATCH","/operations/cases/"+id,36,other,change).andReturn().getResponse().getStatus();});
+      start.countDown();var statuses=new ArrayList<>(List.of(one.get(15,TimeUnit.SECONDS),two.get(15,TimeUnit.SECONDS)));Collections.sort(statuses);assertEquals(List.of(200,409),statuses);
+    } finally {executor.shutdownNow();}
+  }
+
+  @Test
+  void m73CaseCannotAssignRevokedOrSkipResolution() throws Exception {
+    String s=login(31),id=m73Case(s);
+    call("PATCH","/operations/cases/"+id,31,s,json.writeValueAsString(Map.of("version",1,"status","ASSIGNED","assigned_to",u(37),"priority","HIGH"))).andExpect(status().isForbidden());
+    call("PATCH","/operations/cases/"+id,31,s,json.writeValueAsString(Map.of("version",1,"status","CLOSED","assigned_to",u(33),"priority","HIGH"))).andExpect(status().isConflict());
+    call("GET","/operations/cases/"+id,31,s,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.version").value(1)).andExpect(jsonPath("$.history.length()").value(1));
+  }
+
+  @Test
+  void m73PrivateTrustRequiresRecentMfaAndRosterBeyondAdminRole() throws Exception {
+    String s=login(31),id=UUID.randomUUID().toString();
+    call("GET","/operations/review/dispute/"+id,31,s,null).andExpect(status().isForbidden());
+    call("GET","/operations/review/report/"+id,31,s,null).andExpect(status().isForbidden());
+    call("GET","/operations/review/dispute/"+id,31,s,null,"aal2",400).andExpect(status().isForbidden());
+    call("POST","/operations/review/dispute/"+id+"/evidence/"+UUID.randomUUID()+"/preview",31,s,null).andExpect(status().isForbidden());
+  }
+
+  @Test
+  void m74AnalyticsAndExportsSeparateFinanceSuppressSmallCellsAndAudit() throws Exception {
+    String s=login(31),a=login(34),f=login(35),support=login(33);
+    String dates="?from="+LocalDate.now(ZoneOffset.UTC).minusDays(29)+"&until="+LocalDate.now(ZoneOffset.UTC);
+    call("GET","/analytics/marketplace"+dates,34,a,null).andExpect(status().isOk());
+    call("GET","/analytics/finance"+dates,34,a,null).andExpect(status().isForbidden());
+    call("GET","/analytics/marketplace"+dates,35,f,null).andExpect(status().isForbidden());
+    call("GET","/analytics/finance"+dates,35,f,null).andExpect(status().isOk());
+    call("GET","/analytics/marketplace"+dates,33,support,null).andExpect(status().isForbidden());
+    call("GET","/analytics/marketplace?from=2020-01-01&until=2022-01-01",31,s,null).andExpect(status().isBadRequest());
+    String body=json.writeValueAsString(Map.of("from",LocalDate.now(ZoneOffset.UTC).minusDays(29).toString(),"until",LocalDate.now(ZoneOffset.UTC).toString()));
+    call("POST","/analytics/finance/export",34,a,body).andExpect(status().isForbidden());
+    call("POST","/analytics/marketplace/export",34,a,body,"aal2",400).andExpect(status().isForbidden());
+    var export=object(call("POST","/analytics/marketplace/export",34,a,body).andExpect(status().isOk()));
+    call("POST","/analytics/growth/export",34,a,body).andExpect(status().isOk());
+    String csv=export.get("csv").toString();assertTrue(csv.startsWith("day,kind,status,value,suppressed,updated_at\r\n"));assertFalse(csv.contains("token"));assertFalse(csv.contains("note"));
+    assertFalse(call("GET","/analytics/exports/history",35,f,null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString().contains(export.get("id").toString()));
+    assertTrue(call("GET","/analytics/exports/history",34,a,null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString().contains(export.get("id").toString()));
+  }
+
+  @Test
+  void m74CurrentCohortCountersAreAtomicIdempotentAndDeleteAware() throws Exception {
+    String ids="'74000000-0000-0000-0000-000000000001','74000000-0000-0000-0000-000000000002','74000000-0000-0000-0000-000000000003','74000000-0000-0000-0000-000000000004','74000000-0000-0000-0000-000000000005'";
+    owner("insert into auth.users(id) select unnest(array["+ids+"]::uuid[]) on conflict do nothing; update public.users set created_at='2020-04-01',primary_role='client' where id in("+ids+");");
+    // Created dates are immutable source facts in normal API use; late-import owner fixture moves
+    // cohort to an historical date. Source projection must reflect this owner reconciliation too.
+    String a=login(34);
+    var report=object(call("GET","/analytics/growth?from=2020-04-01&until=2020-04-01",34,a,null).andExpect(status().isOk()));
+    assertTrue(report.get("semantics").toString().contains("CREATED"));
+    var cells=(List<Map<String,Object>>)report.get("cells");
+    assertTrue(cells.stream().anyMatch(c->"account".equals(c.get("kind"))&&"client".equals(c.get("status"))&&((Number)c.get("value")).intValue()==5));
+    owner("update public.users set display_name=display_name where id in("+ids+");");
+    var again=object(call("GET","/analytics/growth?from=2020-04-01&until=2020-04-01",34,a,null).andExpect(status().isOk()));
+    assertEquals(report.get("cells"),again.get("cells"));
+    owner("delete from auth.users where id='74000000-0000-0000-0000-000000000001';");
+    var changed=object(call("GET","/analytics/growth?from=2020-04-01&until=2020-04-01",34,a,null).andExpect(status().isOk()));
+    assertTrue(((List<Map<String,Object>>)changed.get("cells")).stream().filter(c->"account".equals(c.get("kind"))).allMatch(c->Boolean.TRUE.equals(c.get("suppressed"))&&c.get("value")==null));
+    owner("delete from auth.users where id in("+ids+");");
+  }
+
+  @Test
+  void m73RosterReviewAndInvestigationPrivacyPreserveExistingDecisions() throws Exception {
+    String report=UUID.randomUUID().toString();
+    owner("insert into public.talent_profiles(id,display_name,category_id,city,day_rate,bio,published) values('"+u(2)+"','Synthetic review subject','actors','Pune',1000,'Synthetic',true) on conflict(id) do update set published=true; insert into public.safety_reports(id,reporter_id,subject_id,target_kind,target_id,category,description) values('"+report+"','"+u(1)+"','"+u(2)+"','user','"+u(2)+"','spam','Synthetic allegation for restricted review');");
+    String moderator=login(32),support=login(33),superAdmin=login(31);
+    var input=json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"report_id",report,"priority","HIGH"));
+    String id=object(call("POST","/operations/investigations",32,moderator,input).andExpect(status().isOk())).get("id").toString();
+    call("GET","/operations/investigations/"+id,32,moderator,null).andExpect(status().isOk());
+    call("GET","/operations/investigations/"+id,33,support,null).andExpect(status().isForbidden());
+    call("GET","/operations/cases/"+id,33,support,null).andExpect(status().isNotFound());
+    String note=json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"note","Confidential unverified allegation, not a fraud finding"));
+    call("POST","/operations/investigations/"+id+"/notes",32,moderator,note).andExpect(status().isOk());
+    call("GET","/operations/review/report/"+report,31,superAdmin,null).andExpect(status().isForbidden());
+    owner("insert into trust_private.reviewers(user_id,scope) values('"+u(31)+"','moderation') on conflict do nothing;");
+    try {
+      call("GET","/operations/review/report/"+report,31,superAdmin,null).andExpect(status().isOk()).andExpect(jsonPath("$.report.description").value("Synthetic allegation for restricted review")).andExpect(jsonPath("$.report.target_snapshot").doesNotExist());
+      String decision="{\"decision\":\"dismissed\",\"reason\":\"No supported policy violation in this synthetic fixture\"}";
+      call("POST","/operations/review/report/"+report+"/decision",31,superAdmin,decision).andExpect(status().isOk());
+      call("POST","/operations/review/report/"+report+"/decision",31,superAdmin,decision).andExpect(status().isOk());
+      call("GET","/operations/review/report/"+report,31,superAdmin,null).andExpect(status().isOk()).andExpect(jsonPath("$.decisions.length()").value(1));
+      call("POST","/operations/review/report/"+report+"/decision",31,superAdmin,decision.replace("dismissed","warning")).andExpect(status().isConflict());
+      call("GET","/operations/directory/report/"+report,31,superAdmin,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.status").value("RESOLVED"));
+    } finally {owner("delete from trust_private.reviewers where user_id='"+u(31)+"' and scope='moderation';");}
+  }
+  @Test
+  void m73AssignmentFailsClosedDuringConcurrentAuthorityChange() throws Exception {
+    String session=login(31),id=m73Case(session);
+    var locked=new CountDownLatch(1);var release=new CountDownLatch(1);var executor=Executors.newSingleThreadExecutor();
+    var holder=executor.submit(()->data.as(UUID.fromString(u(33)),db->{db.sql("select pg_advisory_xact_lock(hashtextextended('admin:'||:user,0))").param("user",u(33)).query().singleRow();locked.countDown();try{if(!release.await(15,TimeUnit.SECONDS))throw new IllegalStateException("Fixture release timed out");}catch(InterruptedException e){Thread.currentThread().interrupt();throw new IllegalStateException(e);}return true;}));
+    try {assertTrue(locked.await(5,TimeUnit.SECONDS));
+      call("PATCH","/operations/cases/"+id,31,session,json.writeValueAsString(Map.of("version",1,"status","ASSIGNED","assigned_to",u(33),"priority","NORMAL"))).andExpect(status().isConflict());
+      call("GET","/operations/cases/"+id,31,session,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.version").value(1)).andExpect(jsonPath("$.history.length()").value(1));
+    } finally {release.countDown();holder.get(10,TimeUnit.SECONDS);executor.shutdownNow();}
+  }
+  @Test
+  void m74CombinedPeriodsAndSeriesRespectTheExistingBffResponseBudget() throws Exception {
+    owner("insert into admin_private.metric_cells(day,kind,status,value) select current_date-i,'booking','BUDGET_FIXTURE_'||s,5 from generate_series(0,599) i cross join generate_series(1,3) s;");
+    try {
+      String session=login(34);
+      call("GET","/analytics/marketplace?from="+LocalDate.now(ZoneOffset.UTC).minusDays(299)+"&until="+LocalDate.now(ZoneOffset.UTC),34,session,null).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.detail").value("Report exceeds the safe response budget; choose a shorter period"));
+    } finally {owner("delete from admin_private.metric_cells where status like 'BUDGET_FIXTURE_%';");}
   }
 }
