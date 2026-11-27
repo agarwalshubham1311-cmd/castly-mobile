@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/client';
@@ -15,6 +15,20 @@ import { useAdmin } from './AdminShell';
 import { useResource } from './UserManagement';
 import { TrustReview } from './TrustReview';
 import { ConfirmDialog } from './ConfirmDialog';
+// A retry after a lost response reuses the same actor-bound key; a different intent gets a new key.
+function useIntentKey() {
+  const current = useRef<{ intent: string; key: string } | null>(null);
+  return {
+    forIntent(intent: string) {
+      if (current.current?.intent !== intent)
+        current.current = { intent, key: crypto.randomUUID() };
+      return current.current.key;
+    },
+    reset() {
+      current.current = null;
+    },
+  };
+}
 const zero = '00000000-0000-0000-0000-000000000000';
 function Notice({
   allowed,
@@ -143,7 +157,7 @@ export function OperationsDirectory({ kind }: { kind: Kind }) {
           </form>
           {result.data && (
             <div className="card">
-              <div className="table-wrap">
+              <div className="table-scroll">
                 <table className="ops-table">
                   <caption>{contract.title} · bounded page, up to 25 records</caption>
                   <thead>
@@ -201,6 +215,7 @@ interface Detail {
 }
 export function OperationDetail({ kind, id }: { kind: Kind; id: string }) {
   const router = useRouter();
+  const creationKey = useIntentKey();
   const me = useAdmin(),
     allowed = !!me.modules?.operations && !!me.permissions?.includes(directories[kind].permission),
     result = useResource<Detail>(`operations/directory/${kind}/${id}`, allowed);
@@ -209,7 +224,7 @@ export function OperationDetail({ kind, id }: { kind: Kind; id: string }) {
   async function create() {
     try {
       const v = await api<SupportCase>('operations/cases', 'POST', {
-        request_key: crypto.randomUUID(),
+        request_key: creationKey.forIntent(kind + '/' + id),
         category: kind === 'grant' ? 'subscription' : kind,
         resource_id: id,
         priority: 'NORMAL',
@@ -358,7 +373,7 @@ export function SupportDirectory({ investigation = false }: { investigation?: bo
       )}
       {result.data && (
         <section className="card">
-          <div className="table-wrap">
+          <div className="table-scroll">
             <table className="ops-table">
               <caption>Confidential cases · bounded page</caption>
               <thead>
@@ -418,13 +433,15 @@ export function SupportDetail({
   id: string;
   investigation?: boolean;
 }) {
+  const noteKey = useIntentKey();
+  const [priority, setPriority] = useState('');
   const channel = investigation ? 'investigations' : 'cases';
   const me = useAdmin(),
     allowed =
       !!me.modules?.operations &&
       !!me.permissions?.includes(investigation ? 'trust.investigate' : 'support.read'),
     result = useResource<CaseDetail>('operations/' + channel + '/' + id, allowed);
-  const [status, setStatus] = useState('IN_PROGRESS'),
+  const [status, setStatus] = useState('ASSIGNED'),
     [assigned, setAssigned] = useState(''),
     [note, setNote] = useState(''),
     [error, setError] = useState(''),
@@ -438,7 +455,7 @@ export function SupportDetail({
         version: result.data!.record.version,
         status,
         assigned_to: assigned || result.data!.record.assigned_to || me.user_id,
-        priority: result.data!.record.priority,
+        priority: priority || result.data!.record.priority,
       });
       setConfirm(false);
       result.retry();
@@ -453,9 +470,10 @@ export function SupportDetail({
     setError('');
     try {
       await api('operations/' + channel + '/' + id + '/notes', 'POST', {
-        request_key: crypto.randomUUID(),
+        request_key: noteKey.forIntent(id + '/' + note),
         note,
       });
+      noteKey.reset();
       setNote('');
       result.retry();
     } catch (e) {
@@ -513,6 +531,17 @@ export function SupportDetail({
               <label>
                 Active support administrator UUID (blank keeps current or assigns me)
                 <input value={assigned} onChange={(e) => setAssigned(e.target.value)} />
+              </label>
+              <label>
+                Case priority
+                <select
+                  value={priority || result.data.record.priority}
+                  onChange={(e) => setPriority(e.target.value)}
+                >
+                  {['LOW', 'NORMAL', 'HIGH', 'URGENT'].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
               </label>
               <button disabled={pending} onClick={() => setConfirm(true)}>
                 Review transition
@@ -665,6 +694,8 @@ function CreateOperationalCase({
   onCreated: () => void;
 }) {
   const me = useAdmin();
+  const requestKey = useIntentKey();
+  const [priority, setPriority] = useState('NORMAL');
   const [category, setCategory] = useState('user'),
     [reference, setReference] = useState(''),
     [error, setError] = useState(''),
@@ -679,15 +710,24 @@ function CreateOperationalCase({
         'operations/' + (investigation ? 'investigations' : 'cases'),
         'POST',
         investigation
-          ? { request_key: crypto.randomUUID(), report_id: reference, priority: 'NORMAL' }
+          ? {
+              request_key: requestKey.forIntent(
+                JSON.stringify([investigation, category, reference, priority]),
+              ),
+              report_id: reference,
+              priority,
+            }
           : {
-              request_key: crypto.randomUUID(),
+              request_key: requestKey.forIntent(
+                JSON.stringify([investigation, category, reference, priority]),
+              ),
               category,
               resource_id: reference,
-              priority: 'NORMAL',
+              priority,
             },
       );
       setConfirm(false);
+      requestKey.reset();
       setReference('');
       onCreated();
     } catch (e) {
@@ -739,6 +779,14 @@ function CreateOperationalCase({
             value={reference}
             onChange={(e) => setReference(e.target.value)}
           />
+        </label>
+        <label>
+          Priority
+          <select value={priority} onChange={(e) => setPriority(e.target.value)}>
+            {['LOW', 'NORMAL', 'HIGH', 'URGENT'].map((v) => (
+              <option key={v}>{v}</option>
+            ))}
+          </select>
         </label>
         <button disabled={pending}>Review case creation</button>
       </form>

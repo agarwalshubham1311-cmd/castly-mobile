@@ -364,3 +364,13 @@ footer {
   border-radius: 8px;
   max-width: 100%;
 }
+
+.ops-prose {
+  overflow-wrap: anywhere;
+}
+.ops-table {
+  min-width: 640px;
+}
+.ops-table .badge {
+  white-space: nowrap;
+}

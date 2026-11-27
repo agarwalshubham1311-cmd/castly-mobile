@@ -7,7 +7,7 @@ import { useResource } from './UserManagement';
 import { ConfirmDialog } from './ConfirmDialog';
 function MetricTable({ cells, label }: { cells: MetricCell[]; label: string }) {
   return (
-    <div className="table-wrap">
+    <div className="table-scroll">
       <table className="ops-table">
         <caption>{label} · UTC reporting day; source-specific definitions</caption>
         <thead>
@@ -184,6 +184,7 @@ export function AnalyticsDashboard({
               <section className="card">
                 <h2>Current-state distribution</h2>
                 <p>
+                  First 30 unsuppressed cells; the complete filtered data is in the table below.
                   Bars compare visible daily cells; these are not acceptance probabilities or
                   settled revenue.
                 </p>
@@ -234,7 +235,7 @@ export function AnalyticsDashboard({
               </section>
               <section className="card">
                 <h2>Unavailable metrics</h2>
-                <ul>
+                <ul className="ops-prose">
                   {result.data.unavailable.map((v) => (
                     <li key={v}>UNAVAILABLE · {v}</li>
                   ))}
@@ -305,7 +306,7 @@ export function Reports() {
       )}
       {result.data && (
         <section className="card">
-          <div className="table-wrap">
+          <div className="table-scroll">
             <table className="ops-table">
               <caption>Your aggregate exports</caption>
               <thead>
