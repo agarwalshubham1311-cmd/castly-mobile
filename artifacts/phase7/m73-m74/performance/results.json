@@ -1,0 +1,65 @@
+[
+  {
+    "accounts": 10000,
+    "seed_ms": 7447.731905,
+    "database_bytes": 28022451,
+    "queries": {
+      "directory": {
+        "samples": 40,
+        "p50_execution_ms": 4.273,
+        "p95_execution_ms": 7.158,
+        "p99_execution_ms": 10.666,
+        "note": "40 warm single-client SQL executions. p99 equals max; not an API/load or capacity claim."
+      },
+      "analytics": {
+        "samples": 40,
+        "p50_execution_ms": 0.501,
+        "p95_execution_ms": 0.957,
+        "p99_execution_ms": 2.171,
+        "note": "40 warm single-client SQL executions. p99 equals max; not an API/load or capacity claim."
+      }
+    }
+  },
+  {
+    "accounts": 100000,
+    "seed_ms": 56630.140443,
+    "database_bytes": 157423283,
+    "queries": {
+      "directory": {
+        "samples": 40,
+        "p50_execution_ms": 2.475,
+        "p95_execution_ms": 4.281,
+        "p99_execution_ms": 5.905,
+        "note": "40 warm single-client SQL executions. p99 equals max; not an API/load or capacity claim."
+      },
+      "analytics": {
+        "samples": 40,
+        "p50_execution_ms": 0.528,
+        "p95_execution_ms": 2.143,
+        "p99_execution_ms": 4.912,
+        "note": "40 warm single-client SQL executions. p99 equals max; not an API/load or capacity claim."
+      }
+    }
+  },
+  {
+    "accounts": 1000000,
+    "seed_ms": 665071.141868,
+    "database_bytes": 1381701299,
+    "queries": {
+      "directory": {
+        "samples": 40,
+        "p50_execution_ms": 3.348,
+        "p95_execution_ms": 7.498,
+        "p99_execution_ms": 9.764,
+        "note": "40 warm single-client SQL executions. p99 equals max; not an API/load or capacity claim."
+      },
+      "analytics": {
+        "samples": 40,
+        "p50_execution_ms": 0.615,
+        "p95_execution_ms": 2.885,
+        "p99_execution_ms": 7.835,
+        "note": "40 warm single-client SQL executions. p99 equals max; not an API/load or capacity claim."
+      }
+    }
+  }
+]

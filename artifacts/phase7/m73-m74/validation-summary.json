@@ -1,0 +1,55 @@
+{
+  "date": "2026-11-27",
+  "timezone": "Asia/Calcutta",
+  "status": "PARTIAL_NOT_RELEASE_READY",
+  "sources": {
+    "fresh": "/tmp/m734-fresh-final-delivery.log",
+    "reconciled": "/tmp/m734-reconciled-final-delivery.log",
+    "targeted": "/tmp/m734-targeted-guards.log",
+    "sql": "/tmp/m734-sql-review.log",
+    "reconciliation": "/tmp/m734-reconciliation-review.log",
+    "admin_browser": "/tmp/m734-admin-browser-review.log",
+    "admin_coverage": "/tmp/m734-admin-coverage.log",
+    "mobile_browser": "/tmp/m734-mobile-browser.log",
+    "mobile_spring": "/tmp/m734-mobile-spring.log"
+  },
+  "backend": {
+    "fresh": {
+      "tests": 236,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "reconciled": {
+      "tests": 236,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "admin_browser_tests": 6,
+  "admin_unit_tests": 14,
+  "mobile_unit_tests": 76,
+  "mobile_component_tests": 20,
+  "sql_pass_notices": 267,
+  "reconciliation_assertions_and_catalog_gates": 688,
+  "verified_pngs": 122,
+  "dependency_advisories": {
+    "admin": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "mobile": {
+      "info": 0,
+      "low": 0,
+      "moderate": 42,
+      "high": 7,
+      "critical": 0,
+      "total": 49
+    }
+  }
+}

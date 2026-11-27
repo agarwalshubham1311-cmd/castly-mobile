@@ -1,0 +1,22 @@
+{
+  "base_commit": "3eaca85c8eaed1deba39b6bba5f29ef73c4f0373",
+  "historical_migrations_verified_byte_identical": 26,
+  "new_migrations": [
+    {
+      "path": "supabase/migrations/20261127100000_marketplace_operations.sql",
+      "sha256": "3ccab8c5dd07621bafdda082e09ac92ca90902cebdaa04d88494e920527402cf"
+    },
+    {
+      "path": "supabase/migrations/20261127110000_operations_analytics.sql",
+      "sha256": "02fd506234e673348088e3477bcbf89854c7e1087a3edcff7c09e4f49c3e6398"
+    },
+    {
+      "path": "supabase/migrations/20261127120000_consented_activity_aggregates.sql",
+      "sha256": "b75d52a420abd03e61fa9137ffbe8191cf06db4115e652ac3ce7653b13c70b6a"
+    },
+    {
+      "path": "supabase/migrations/20261127130000_safe_queue_telemetry.sql",
+      "sha256": "bd3d7b391345de5aca2847bedfe299fc5de4d58d1514f9a82c5109d72a5f1189"
+    }
+  ]
+}
