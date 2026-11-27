@@ -17,6 +17,11 @@
     {
       "path": "supabase/migrations/20261127130000_safe_queue_telemetry.sql",
       "sha256": "bd3d7b391345de5aca2847bedfe299fc5de4d58d1514f9a82c5109d72a5f1189"
+    },
+    {
+      "path": "supabase/migrations/20261127140000_operations_drilldown_indexes.sql",
+      "sha256": "1574f827414ffbab019498ad1905d1123ab0e938e6489a7de4421fccc9a0748d"
     }
-  ]
+  ],
+  "checkpoint_migrations_verified_byte_identical": 30
 }

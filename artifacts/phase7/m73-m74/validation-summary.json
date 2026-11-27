@@ -3,36 +3,36 @@
   "timezone": "Asia/Calcutta",
   "status": "PARTIAL_NOT_RELEASE_READY",
   "sources": {
-    "fresh": "/tmp/m734-fresh-final-delivery.log",
-    "reconciled": "/tmp/m734-reconciled-final-delivery.log",
-    "targeted": "/tmp/m734-targeted-guards.log",
-    "sql": "/tmp/m734-sql-review.log",
-    "reconciliation": "/tmp/m734-reconciliation-review.log",
-    "admin_browser": "/tmp/m734-admin-browser-review.log",
-    "admin_coverage": "/tmp/m734-admin-coverage.log",
-    "mobile_browser": "/tmp/m734-mobile-browser.log",
-    "mobile_spring": "/tmp/m734-mobile-spring.log"
+    "fresh": "/tmp/m734-gap-fresh.log",
+    "reconciled": "/tmp/m734-gap-reconciled.log",
+    "targeted": "/tmp/m734-gap-targeted.log",
+    "sql": "/tmp/m734-gap-sql.log",
+    "reconciliation": "/tmp/m734-gap-reconciliation.log",
+    "admin_browser": "/tmp/m734-gap-admin-browser.log",
+    "admin_coverage": "/tmp/m734-gap-admin-coverage.log",
+    "mobile_browser": "/tmp/m734-gap-mobile-browser.log",
+    "mobile_spring": "/tmp/m734-gap-mobile-spring.log"
   },
   "backend": {
     "fresh": {
-      "tests": 236,
+      "tests": 239,
       "failures": 0,
       "errors": 0,
       "skipped": 0
     },
     "reconciled": {
-      "tests": 236,
+      "tests": 239,
       "failures": 0,
       "errors": 0,
       "skipped": 0
     }
   },
   "admin_browser_tests": 6,
-  "admin_unit_tests": 14,
+  "admin_unit_tests": 15,
   "mobile_unit_tests": 76,
   "mobile_component_tests": 20,
-  "sql_pass_notices": 267,
-  "reconciliation_assertions_and_catalog_gates": 688,
+  "sql_pass_notices": 268,
+  "reconciliation_assertions_and_catalog_gates": 690,
   "verified_pngs": 122,
   "dependency_advisories": {
     "admin": {
@@ -51,5 +51,47 @@
       "critical": 0,
       "total": 49
     }
-  }
+  },
+  "java_coverage": {
+    "source": "Java21 full reconciled verification, /tmp/m734-gap-reconciled.log",
+    "scope": "All instrumented application classes, not just new admin functions",
+    "counters": {
+      "instruction": {
+        "covered": 21941,
+        "missed": 3660,
+        "percent": 85.7
+      },
+      "line": {
+        "covered": 4714,
+        "missed": 646,
+        "percent": 87.95
+      },
+      "branch": {
+        "covered": 1569,
+        "missed": 829,
+        "percent": 65.43
+      },
+      "method": {
+        "covered": 832,
+        "missed": 115,
+        "percent": 87.86
+      },
+      "complexity": {
+        "covered": 1331,
+        "missed": 837,
+        "percent": 61.39
+      }
+    }
+  },
+  "historical_integrity": {
+    "base_migrations_unchanged": 26,
+    "checkpoint_migrations_unchanged": 30,
+    "new_index_only_migration": "20261127140000_operations_drilldown_indexes.sql"
+  },
+  "connected_mobile_workflow_groups": 7,
+  "targeted_current_tests": 9,
+  "functional_failures": 0,
+  "functional_skips": 0,
+  "connected_web_export": "Prior checkpoint PASS; unchanged mobile sources; not rerun in gap continuation",
+  "new_migration_count": 5
 }

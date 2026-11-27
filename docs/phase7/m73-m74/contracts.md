@@ -5,7 +5,8 @@ All routes are under `/api/v1/admin`. All enter the inherited Spring `AdminServi
 | Route | Permission | Additional guards |
 | --- | --- | --- |
 | GET operations/directory/{booking,dispute,report,subscription,grant} | bookings.read / bookings.manage / reports.review / subscriptions.read | UUID keyset, 1–50 records, bound exact filters; no source mutation |
-| GET operations/directory/{kind}/{id} | same | Minimized facts, observed timeline, authorized related cases; no tokens, agreed amounts or messages |
+| GET operations/directory/{kind}/{id} | same | Minimized facts, observed timeline, authorized related cases and booking-linked dispute metadata under separate dispute RLS; no tokens, agreed amounts or messages |
+| GET operations/workload | operations.read | First 25 upcoming accepted bookings in seven UTC days and first 25 active unassigned support cases; separate bookings.read/support.read checks and existing RLS; no total-count claim |
 | GET operations/summary, operations/health | operations.read | RLS permission-filtered live counters; health exposes only safe DB, queue-state and process-lifetime Micrometer facts; absent telemetry UNAVAILABLE |
 | GET operations/cases, operations/cases/{id} | support.read | Investigation cases separately protected by trust.investigate |
 | POST operations/cases | support.manage + source permission | Recent MFA; existing reviewable reference; actor-bound request UUID retained across browser retries; immutable original priority protects replay after edits; conflicting reuse 409 |
@@ -48,3 +49,7 @@ flowchart LR
 ```
 
 No new worker, queue, provider, external tracking, database owner credential or infrastructure is introduced. Source triggers maintain counters even with admin modules off; this preserves accuracy but adds write overhead. Counter contention and mixed-workload throughput need further evidence before scale claims. Existing Phase6 workers remain a separate disabled production gate.
+
+## Gap-review continuation
+
+Executive/growth responses add current lifetime account-role and talent-publication inventory from the constant-size ops_totals projection. Each cell below five remains null/suppressed; inventory never follows date-range creation filters, is not active users/verified talent/revenue, and is not silently added to period CSV exports. The existing serialized-response budget still applies. Workload previews are read-only, capped at 25 each and explicitly distinguish missing permission from an empty authorized view. The new index-only migration adds no grant or policy.

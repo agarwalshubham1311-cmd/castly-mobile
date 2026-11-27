@@ -2,6 +2,7 @@
 
 **Partial implementation; not release-ready. Do not publish, merge, migrate or deploy.**
 
+* [Consolidated gap review, module matrices, blockers and owner decisions](consolidated-gap-review.md)
 * [Validation and test counts](validation-report.md)
 * [M7.3/M7.4 completion matrix and remaining execution plan](completion-matrix.md)
 * [Architecture, APIs, RBAC and state contracts](contracts.md)

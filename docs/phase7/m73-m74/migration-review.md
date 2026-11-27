@@ -8,6 +8,8 @@ Order after the exact merged M7.2 base:
 
 4. `20261127130000_safe_queue_telemetry.sql`: invoker-maintained queue-state counters in isolated operations_private; new minimal worker permissions can be exercised only through existing source triggers. No admin-schema/recipient access.
 
+5. `20261127140000_operations_drilldown_indexes.sql`: partial upcoming/unassigned indexes, booking-linked dispute JSON-reference index and related-case reference index. Indexes only; no grants, policies, triggers or source changes.
+
 Hashes are generated in the validation manifest. Historical migration files at base `3eaca85` must be byte-identical. No hosted objects or migration ledger were inspected or modified; disposable fresh and synthetic reconciliation schemas are not evidence of hosted equivalence.
 
 ## Review requirements before any hosted approval
@@ -22,7 +24,7 @@ All new flags remain false: CASTLY_ADMIN_OPERATIONS_ENABLED, CASTLY_ADMIN_ANALYT
 
 1. Review the final code, matrix, hashes, local validation, vulnerabilities and remaining incomplete requirements; approve a release checkpoint separately.
 2. Inventory hosted prerequisites and take an approved recovery point. Measure the installation backfills in an isolated representative copy first.
-3. Apply only the above four reviewed files in order using the existing approved migration-owner procedure. Never use unrestricted `supabase db push`, old notification proposals, bootstrap/test SQL or an application/worker owner credential.
+3. Apply only the above five reviewed files in order using the existing approved migration-owner procedure. Never use unrestricted `supabase db push`, old notification proposals, bootstrap/test SQL or an application/worker owner credential.
 4. Reconcile the exact installed schema/grants/triggers and validate private request identity plus negative API/RLS checks in approved staging.
 5. Deploy only after separate approval with all new flags false and workers/providers still disabled. Confirm unchanged booking/conversation/messaging and admin session behavior.
 6. Resolve the documented functional, security, privacy and performance blockers before separately authorizing module exposure. No production-readiness or Phase6 worker readiness follows from this local report.

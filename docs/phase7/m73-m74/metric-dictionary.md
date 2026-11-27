@@ -25,6 +25,8 @@ A daily cell is `(UTC day, source kind, current status, entity count)`. Counts b
 | Live operational workload | Current counts by entity kind and status, all creation dates | Trigger-maintained ops_totals; permission-filtered SQL; no source COUNT in interactive requests | Transactional source freshness, not a reporting cohort |
 | API / database health | Current request successfully executing a restricted DB probe | No URLs, variables, credentials, stack traces or unrestricted Actuator data | Observation timestamp; failure is an error, never fabricated UP |
 | Queue retries/dead/uncertain | Current retained outbox job counts by channel/state; retry means queued with attempts>0 | Source-trigger-maintained operations_private.queue_counts; no recipients, receipts, tokens or raw jobs | Transactional; no worker/provider enabled |
+| Current lifetime inventory | Account primary-role / talent publication counts from ops_totals, independent of selected creation cohort | No account IDs; small cells suppressed; not unique verified talent or activity | Transactionally updated current inventory; executive/growth only |
+| Upcoming/unassigned previews | First 25 accepted bookings scheduled today through UTC day +6; first 25 unassigned non-resolved/non-closed support cases | Existing per-source permissions/RLS; no case content in workload | Bounded previews, not numeric total counters or SLA alerts |
 | Scheduler/reconciliation metrics and oldest pending age | Requires durable failure ledger and age projection | No unrestricted source/job replay or inspection | UNAVAILABLE |
 | SLA compliance | Requires owner-approved configured target and resolution cohort | No contractual deadlines or penalties invented | UNCONFIGURED |
 

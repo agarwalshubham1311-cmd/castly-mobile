@@ -1,8 +1,8 @@
 # Complete changed-file inventory
 
-Compared with exact merged M7.2 base `3eaca85c8eaed1deba39b6bba5f29ef73c4f0373`. A = added, M = modified. All changes are confined to this isolated development worktree. No production mobile implementation, dependency manifests/locks, hosted configuration, historical migrations or other worktrees changed.
+Compared with exact merged M7.2 base `3eaca85c8eaed1deba39b6bba5f29ef73c4f0373`. A = added, M = modified. Isolated existing development worktree; production mobile source, dependency manifests/locks and hosted configuration unchanged. Thirty checkpoint migrations remain byte-identical; only the new forward index file was added during the gap-review continuation.
 
-Total: 190 files. Raw test logs, local dependencies/build output, final bundle and ZIP are not committed. The external ZIP includes a final commit manifest.
+Total: 194 files. Raw logs, dependencies/build output and external final bundle/ZIP/metadata are not committed.
 
 ## Admin dashboard
 
@@ -30,6 +30,7 @@ Total: 190 files. Raw test logs, local dependencies/build output, final bundle a
 ## Screenshots and review artifacts
 
 - `A` `artifacts/phase7/m73-m74/gallery/index.html`
+- `A` `artifacts/phase7/m73-m74/java-coverage-summary.json`
 - `A` `artifacts/phase7/m73-m74/mobile-spring/accepted-booking-390x844.png`
 - `A` `artifacts/phase7/m73-m74/mobile-spring/booking-confirmation-360x800.png`
 - `A` `artifacts/phase7/m73-m74/mobile-spring/booking-confirmation-390x844.png`
@@ -186,8 +187,10 @@ Total: 190 files. Raw test logs, local dependencies/build output, final bundle a
 - `A` `docs/phase7/m73-m74/README.md`
 - `A` `docs/phase7/m73-m74/changed-files.md`
 - `A` `docs/phase7/m73-m74/completion-matrix.md`
+- `A` `docs/phase7/m73-m74/consolidated-gap-review.md`
 - `A` `docs/phase7/m73-m74/contracts.md`
 - `A` `docs/phase7/m73-m74/gap-analysis.md`
+- `A` `docs/phase7/m73-m74/gap-review-request.md`
 - `A` `docs/phase7/m73-m74/metric-dictionary.md`
 - `A` `docs/phase7/m73-m74/migration-hashes.json`
 - `A` `docs/phase7/m73-m74/migration-review.md`
@@ -210,8 +213,9 @@ Total: 190 files. Raw test logs, local dependencies/build output, final bundle a
 - `A` `supabase/migrations/20261127110000_operations_analytics.sql`
 - `A` `supabase/migrations/20261127120000_consented_activity_aggregates.sql`
 - `A` `supabase/migrations/20261127130000_safe_queue_telemetry.sql`
+- `A` `supabase/migrations/20261127140000_operations_drilldown_indexes.sql`
 - `A` `supabase/tests/admin-operations-analytics.sql`
 
-## Deliberate modifications to inherited files
+## Continuation changes
 
-The admin shell/client/allowlist extend the existing presentation and BFF boundary; source safety service adds only a reusable original feature gate; application.yml adds three false defaults. Existing test runners add four forward migration families and isolated synthetic fixtures. The root connected browser test waits for committed campaign parsing before edits; production mobile behavior and expected outcomes are preserved. No existing Phase6 or M7.1/M7.2 test was deleted.
+Following b76d675, source commit b66574d adds bounded read-only workload previews, booking-linked dispute metadata under source RLS, suppressed current lifetime inventory, typed UI/BFF contracts and an index-only migration. Test commit 7b6d088 adds three Spring endpoint/privacy regressions, a read-only BFF test, browser checks and index catalog/reconciliation coverage. No original source policy, permission grant, booking/payment/enforcement contract or test assertion was weakened. See the consolidated gap review for all remaining requirements and owner decisions.

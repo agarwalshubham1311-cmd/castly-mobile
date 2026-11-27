@@ -1,0 +1,31 @@
+{
+  "source": "Java21 full reconciled verification, /tmp/m734-gap-reconciled.log",
+  "scope": "All instrumented application classes, not just new admin functions",
+  "counters": {
+    "instruction": {
+      "covered": 21941,
+      "missed": 3660,
+      "percent": 85.7
+    },
+    "line": {
+      "covered": 4714,
+      "missed": 646,
+      "percent": 87.95
+    },
+    "branch": {
+      "covered": 1569,
+      "missed": 829,
+      "percent": 65.43
+    },
+    "method": {
+      "covered": 832,
+      "missed": 115,
+      "percent": 87.86
+    },
+    "complexity": {
+      "covered": 1331,
+      "missed": 837,
+      "percent": 61.39
+    }
+  }
+}
