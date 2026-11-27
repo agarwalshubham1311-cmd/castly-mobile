@@ -82,6 +82,7 @@ export interface AnalyticsReport {
   semantics: string;
   minimum_cell: number;
   cells: MetricCell[];
+  series: { weekly: MetricCell[]; monthly: MetricCell[] };
   previous_cells: MetricCell[];
   observed_at: string;
   provenance: string;

@@ -28,7 +28,7 @@ create trigger metric_project after insert or update or delete on admin_private.
 -- One reviewed installation backfill; never run from an interactive API or scheduler.
 insert into admin_private.metric_cells(day,kind,status,value) select (created_at at time zone 'UTC')::date,kind,status,count(*) from admin_private.ops_records group by 1,2,3;
 create table admin_private.report_exports(
- id uuid primary key default gen_random_uuid(),actor_id uuid not null default private.request_user_id(),report text not null check(report in('marketplace','finance')),
+ id uuid primary key default gen_random_uuid(),actor_id uuid not null default private.request_user_id(),report text not null check(report in('marketplace','finance','executive','growth','engagement','trust','operations')),
  from_day date not null,until_day date not null,row_count integer not null check(row_count between 0 and 1000),created_at timestamptz not null default clock_timestamp(),expires_at timestamptz not null default clock_timestamp()+interval '5 minutes',
  check(until_day>=from_day and until_day-from_day<=365));
 create index report_exports_actor on admin_private.report_exports(actor_id,id);

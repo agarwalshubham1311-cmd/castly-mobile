@@ -5,7 +5,7 @@ export function allowedBackend(method: string, path: string) {
       `^(me|principals|sessions|audit|users|users/${uuid}|users/${uuid}/bookings|users/${uuid}/access|account-queues/(appeals|approvals|overdue)|users/verifications|users/verifications/${uuid}|operations/review/(dispute|report)/${uuid}|operations/(health|summary)|operations/directory/(booking|dispute|report|subscription|grant)(/${uuid})?|operations/(cases|investigations)(/${uuid})?|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)|analytics/exports/history)$`,
     ),
     POST: new RegExp(
-      `^(sessions|invitations|invitations/activate|users/${uuid}/access|users/verifications/${uuid}/decision|users/verifications/${uuid}/evidence/${uuid}/preview|operations/review/(dispute|report)/${uuid}/decision|operations/review/dispute/${uuid}/evidence/${uuid}/preview|operations/(cases|investigations)|operations/(cases|investigations)/${uuid}/notes|analytics/(marketplace|finance)/export)$`,
+      `^(sessions|invitations|invitations/activate|users/${uuid}/access|users/verifications/${uuid}/decision|users/verifications/${uuid}/evidence/${uuid}/preview|operations/review/(dispute|report)/${uuid}/decision|operations/review/dispute/${uuid}/evidence/${uuid}/preview|operations/(cases|investigations)|operations/(cases|investigations)/${uuid}/notes|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)/export)$`,
     ),
     PATCH: new RegExp(`^(principals/${uuid}|operations/(cases|investigations)/${uuid})$`),
     DELETE: new RegExp(`^sessions/${uuid}$`),

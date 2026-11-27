@@ -9,7 +9,7 @@ function MetricTable({ cells, label }: { cells: MetricCell[]; label: string }) {
   return (
     <div className="table-wrap">
       <table>
-        <caption>{label} · creation cohorts, current state</caption>
+        <caption>{label} · UTC reporting day; source-specific definitions</caption>
         <thead>
           <tr>
             <th>UTC cohort</th>
@@ -52,6 +52,7 @@ export function AnalyticsDashboard({
     `analytics/${report}?${new URLSearchParams(applied)}`,
     allowed,
   );
+  const [granularity, setGranularity] = useState<'daily' | 'weekly' | 'monthly'>('daily');
   async function download() {
     setPending(true);
     setError('');
@@ -203,7 +204,29 @@ export function AnalyticsDashboard({
                       />
                     </div>
                   ))}
-                <MetricTable cells={result.data.cells} label="Selected period" />
+                <label>
+                  Registration and entity-cohort grouping
+                  <select
+                    value={granularity}
+                    onChange={(e) =>
+                      setGranularity(e.target.value as 'daily' | 'weekly' | 'monthly')
+                    }
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Calendar week (UTC Monday)</option>
+                    <option value="monthly">Calendar month (UTC)</option>
+                  </select>
+                </label>
+                <p>
+                  Any suppressed daily cell suppresses its combined cell. Daily active actors are
+                  never added into weekly or monthly distinct users.
+                </p>
+                <MetricTable
+                  cells={
+                    granularity === 'daily' ? result.data.cells : result.data.series[granularity]
+                  }
+                  label="Selected period"
+                />
               </section>
               <section className="card">
                 <h2>Previous period</h2>
@@ -222,18 +245,16 @@ export function AnalyticsDashboard({
                   conversion or assumed platform commission is used.
                 </p>
               </section>
-              {['marketplace', 'finance'].includes(report) &&
-                me.modules?.exports &&
-                me.permissions?.includes('reports.export') && (
-                  <section className="card">
-                    <h2>Minimized report</h2>
-                    <p>
-                      CSV contains only the same suppressed aggregate cells; at most 1,000 rows.
-                      Recent MFA required. No private messages, documents or notes.
-                    </p>
-                    <button onClick={() => setConfirm(true)}>Review CSV export</button>
-                  </section>
-                )}
+              {me.modules?.exports && me.permissions?.includes('reports.export') && (
+                <section className="card">
+                  <h2>Minimized report</h2>
+                  <p>
+                    CSV contains only the same suppressed aggregate cells; at most 1,000 rows.
+                    Recent MFA required. No private messages, documents or notes.
+                  </p>
+                  <button onClick={() => setConfirm(true)}>Review CSV export</button>
+                </section>
+              )}
             </>
           )}
           {error && <p role="alert">{error}</p>}
