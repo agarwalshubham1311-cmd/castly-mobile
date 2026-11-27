@@ -68,7 +68,7 @@ public class OperationsService {
     var existing=rows(db.sql("select * from admin_private.support_cases where created_by=private.request_user_id() and request_key=:key").param("key",input.requestKey()));
     if(!existing.isEmpty()) {
       var v=existing.getFirst();
-      if(!v.get("category").equals(input.category())||!v.get("resource_id").toString().equals(input.resourceId().toString())||!v.get("priority").equals(input.priority())) throw conflict();
+      if(!v.get("category").equals(input.category())||!v.get("resource_id").toString().equals(input.resourceId().toString())||!v.get("request_priority").equals(input.priority())) throw conflict();
       return v;
     }
     // Require the same underlying resource permission; unknown or hidden references fail closed.

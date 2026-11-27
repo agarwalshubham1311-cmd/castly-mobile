@@ -109,7 +109,7 @@ grant execute on function private.ops_case_permission(text,boolean) to castly_ap
 create table admin_private.support_cases(
  id uuid primary key default gen_random_uuid(),request_key uuid not null,created_by uuid not null default private.request_user_id(),
  category text not null check(category in('user','talent','booking','verification','restriction','appeal','subscription','dispute','report','investigation')),
- resource_id uuid not null,priority text not null check(priority in('LOW','NORMAL','HIGH','URGENT')),
+ resource_id uuid not null,request_priority text not null,priority text not null check(priority in('LOW','NORMAL','HIGH','URGENT')),
  status text not null default 'OPEN' check(status in('OPEN','ASSIGNED','IN_PROGRESS','WAITING_FOR_USER','ESCALATED','RESOLVED','CLOSED')),
  assigned_to uuid,version bigint not null default 1,created_at timestamptz not null default clock_timestamp(),updated_at timestamptz not null default clock_timestamp(),
  due_at timestamptz,unique(created_by,request_key));
@@ -148,6 +148,7 @@ create policy note_read on admin_private.case_notes for select to castly_api usi
 create policy note_append on admin_private.case_notes for insert to castly_api with check(private.admin_mfa_recent() and actor_id=private.request_user_id() and exists(select 1 from admin_private.support_cases c where c.id=case_id and private.ops_case_permission(c.category,true)));
 create function private.support_case_guard() returns trigger language plpgsql security invoker set search_path=pg_catalog as $$declare allowed boolean;begin
  if tg_op='INSERT' then
+  new.request_priority:=new.priority;
   if new.category in('booking','dispute','report','subscription') then
    if not exists(select 1 from admin_private.ops_records where kind=new.category and id=new.resource_id and private.admin_permission(private.ops_permission(kind))) then raise insufficient_privilege using message='Reviewable case reference required';end if;
   elsif new.category in('user','talent') then
