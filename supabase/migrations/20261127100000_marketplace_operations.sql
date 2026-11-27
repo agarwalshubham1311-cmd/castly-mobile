@@ -170,7 +170,7 @@ create function private.support_case_guard() returns trigger language plpgsql se
  end if;
  if new.status not in('OPEN','ESCALATED') and new.assigned_to is null then raise check_violation using message='Assignment required';end if;
  if new.assigned_to is not null then
-  perform pg_advisory_xact_lock(hashtextextended('admin:'||new.assigned_to,0));
+  if not pg_try_advisory_xact_lock(hashtextextended('admin:'||new.assigned_to,0)) then raise exception 'Assignment authority is changing; reload and retry' using errcode='40001';end if;
   if not exists(select 1 from admin_private.authorizations a join admin_private.role_permissions p on p.role=any(a.roles) where a.user_id=new.assigned_to and a.state='active' and p.permission=case when new.category='investigation' then 'trust.investigate' else 'support.manage' end) then raise insufficient_privilege using message='Active support administrator required';end if;
  end if;
  new.updated_at=clock_timestamp();return new;end$$;

@@ -18,6 +18,7 @@ public class OperationsController {
   private final AdminService admin;
   private final OperationsService operations;
   private final OperationsSettings settings;
+  @org.springframework.beans.factory.annotation.Autowired private io.micrometer.core.instrument.MeterRegistry meters;
   public OperationsController(AdminService admin,OperationsService operations,OperationsSettings settings){this.admin=admin;this.operations=operations;this.settings=settings;}
   @GetMapping("/directory/{kind}")
   public OperationsService.Page directory(@AuthenticationPrincipal Jwt jwt,@RequestHeader("X-Castly-Admin-Session") UUID session,@PathVariable String kind,
@@ -77,7 +78,16 @@ public class OperationsController {
     settings.require(settings.operations());
     return admin.authorized(jwt,session,request,"operations.read","Review safe application health",false,db->{
       db.sql("select 1").query(Integer.class).single();
-      return Map.of("api","UP","database","UP","observed_at",java.time.Instant.now(),"delivery_queue","UNAVAILABLE: separate worker telemetry contract required","latency","UNAVAILABLE: no persisted reporting histogram","sla","UNCONFIGURED");
+      var result=new LinkedHashMap<String,Object>();result.put("api","UP");result.put("database","UP");result.put("observed_at",java.time.Instant.now());
+      result.put("queue_states",rows(db.sql("select state,channel,value,updated_at from operations_private.queue_counts order by state,channel limit 16")).toString());
+      result.put("queue_scope","Current retained jobs by state; retry is queued with attempts>0; empty projection means no retained jobs, not delivery success");
+      long count=0,errors=0;double totalMillis=0;
+      for(var timer:meters.find("http.server.requests").timers()){count+=timer.count();totalMillis+=timer.totalTime(java.util.concurrent.TimeUnit.MILLISECONDS);String code=timer.getId().getTag("status");if(code!=null&&code.startsWith("5"))errors+=timer.count();}
+      result.put("http_requests",count==0?"UNAVAILABLE: no completed observations":Long.toString(count));
+      result.put("http_server_errors",count==0?"UNAVAILABLE":Long.toString(errors));
+      result.put("http_mean_latency_ms",count==0?"UNAVAILABLE":Double.toString(totalMillis/count));
+      result.put("http_scope","Micrometer process-lifetime observations, not persisted cross-replica SLOs or latency percentiles");
+      result.put("oldest_pending_age","UNAVAILABLE: no age projection");result.put("scheduler_failures","UNAVAILABLE: no durable failure ledger");result.put("sla","UNCONFIGURED");return result;
     });
   }
 }
