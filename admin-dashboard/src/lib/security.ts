@@ -2,7 +2,7 @@ const uuid = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-
 export function allowedBackend(method: string, path: string) {
   const routes: Record<string, RegExp> = {
     GET: new RegExp(
-      `^(me|principals|sessions|audit|users|users/${uuid}|users/${uuid}/bookings|users/${uuid}/access|account-queues/(appeals|approvals|overdue)|users/verifications|users/verifications/${uuid}|operations/review/(dispute|report)/${uuid}|operations/(health|summary)|operations/directory/(booking|dispute|report|subscription|grant)(/${uuid})?|operations/(cases|investigations)(/${uuid})?|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)|analytics/exports/history)$`,
+      `^(me|principals|sessions|audit|users|users/${uuid}|users/${uuid}/bookings|users/${uuid}/access|account-queues/(appeals|approvals|overdue)|users/verifications|users/verifications/${uuid}|operations/review/(dispute|report)/${uuid}|operations/(health|summary|workload)|operations/directory/(booking|dispute|report|subscription|grant)(/${uuid})?|operations/(cases|investigations)(/${uuid})?|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)|analytics/exports/history)$`,
     ),
     POST: new RegExp(
       `^(sessions|invitations|invitations/activate|users/${uuid}/access|users/verifications/${uuid}/decision|users/verifications/${uuid}/evidence/${uuid}/preview|operations/review/(dispute|report)/${uuid}/decision|operations/review/dispute/${uuid}/evidence/${uuid}/preview|operations/(cases|investigations)|operations/(cases|investigations)/${uuid}/notes|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)/export)$`,

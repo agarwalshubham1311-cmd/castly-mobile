@@ -168,6 +168,23 @@ export function AnalyticsDashboard({
           )}
           {result.data && (
             <>
+              {(report === 'executive' || report === 'growth') && (
+                <section className="card">
+                  <h2>Current lifetime inventory</h2>
+                  <p>{result.data.inventory_scope}</p>
+                  <div className="ops-grid">
+                    {result.data.inventory.map((metric) => (
+                      <div key={metric.kind + '/' + metric.status}>
+                        <h3>
+                          {metric.kind === 'account' ? 'Accounts' : 'Talent profiles'} ·{' '}
+                          {metric.status}
+                        </h3>
+                        <p>{metric.suppressed ? 'Suppressed (<5)' : metric.value}</p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
               <section className="card">
                 <h2>Definitions and freshness</h2>
                 <p>{result.data.semantics}</p>

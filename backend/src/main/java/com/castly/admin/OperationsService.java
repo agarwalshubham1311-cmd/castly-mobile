@@ -49,6 +49,20 @@ public class OperationsService {
     result.put("cases",rows(db.sql("select id,category,status,priority,assigned_to,version from admin_private.support_cases where resource_id=:id order by id limit 50").param("id",id)));
     result.put("timeline_note","Only transitions recorded after operations migration installation; no prior events inferred.");
     result.put("evidence","UNAVAILABLE here: use the existing roster, consent and recent-MFA evidence workflow.");
+    // The projection's existing RLS retains the separate dispute-review permission.
+    result.put("related_disputes",kind.equals("booking") ? rows(db.sql("select id,status,created_at from admin_private.ops_records where kind='dispute' and facts->>'booking_id'=:booking order by id limit 50").param("booking",id.toString())) : List.of());
+    return result;
+  }
+  public Map<String,Object> workload(JdbcClient db) {
+    LocalDate today=LocalDate.now(ZoneOffset.UTC);
+    boolean bookings=db.sql("select private.admin_permission('bookings.read')").query(Boolean.class).single();
+    boolean support=db.sql("select private.admin_permission('support.read')").query(Boolean.class).single();
+    var result=new LinkedHashMap<String,Object>();
+    result.put("from",today);result.put("until",today.plusDays(6));result.put("timezone","UTC");
+    result.put("bookings_authorized",bookings);result.put("support_authorized",support);
+    result.put("upcoming",bookings ? rows(db.sql("select id,status,scheduled_date from admin_private.ops_records where kind='booking' and status='accepted' and scheduled_date between :from and :until order by scheduled_date,id limit 25").param("from",today).param("until",today.plusDays(6))) : List.of());
+    result.put("unassigned",support ? rows(db.sql("select id,status,priority,created_at from admin_private.support_cases where category<>'investigation' and assigned_to is null and status not in('RESOLVED','CLOSED') order by id limit 25")) : List.of());
+    result.put("scope","Bounded first 25 records per view, not total counts; upcoming means accepted and scheduled within seven UTC days including today. No SLA deadline inferred.");
     return result;
   }
   public Page cases(JdbcClient db,UUID after,int limit,String status) { return cases(db,after,limit,status,false); }

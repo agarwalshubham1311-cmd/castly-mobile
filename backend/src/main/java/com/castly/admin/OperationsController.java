@@ -90,4 +90,9 @@ public class OperationsController {
       result.put("oldest_pending_age","UNAVAILABLE: no age projection");result.put("scheduler_failures","UNAVAILABLE: no durable failure ledger");result.put("sla","UNCONFIGURED");return result;
     });
   }
+  @GetMapping("/workload")
+  public Map<String,Object> workload(@AuthenticationPrincipal Jwt jwt,@RequestHeader("X-Castly-Admin-Session") UUID session,HttpServletRequest request){
+    settings.require(settings.operations());
+    return admin.authorized(jwt,session,request,"operations.read","Review bounded upcoming bookings and unassigned support",false,operations::workload);
+  }
 }

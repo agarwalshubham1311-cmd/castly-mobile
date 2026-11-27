@@ -212,6 +212,7 @@ interface Detail {
   cases: SupportCase[];
   timeline_note: string;
   evidence: string;
+  related_disputes: { id: string; status: string; created_at: string }[];
 }
 export function OperationDetail({ kind, id }: { kind: Kind; id: string }) {
   const router = useRouter();
@@ -295,6 +296,22 @@ export function OperationDetail({ kind, id }: { kind: Kind; id: string }) {
               ))}
             </ol>
           </section>
+          {kind === 'booking' && (
+            <section className="card">
+              <h2>Associated disputes</h2>
+              <p>Only disputes available under your separate dispute-review permission appear.</p>
+              {!result.data.related_disputes.length && <p>No visible associated disputes.</p>}
+              <ul>
+                {result.data.related_disputes.map((dispute) => (
+                  <li key={dispute.id} className="ops-reference">
+                    <Link href={'/operations/dispute/' + dispute.id}>
+                      {dispute.status} · {dispute.id}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section className="card">
             <h2>Privacy and assistance</h2>
             <p>{result.data.evidence}</p>
@@ -606,6 +623,15 @@ export function OperationsOverview() {
   const summary = useResource<
     { kind: string; status: string; value: number; updated_at: string }[]
   >('operations/summary', allowed);
+  const workload = useResource<{
+    from: string;
+    until: string;
+    bookings_authorized: boolean;
+    support_authorized: boolean;
+    upcoming: { id: string; status: string; scheduled_date: string }[];
+    unassigned: { id: string; status: string; priority: string }[];
+    scope: string;
+  }>('operations/workload', allowed);
   return (
     <>
       <p className="eyebrow">Operations studio</p>
@@ -645,6 +671,57 @@ export function OperationsOverview() {
         </p>
       </section>
       <div className="ops-grid">
+        <section className="card">
+          <h2>Upcoming accepted bookings</h2>
+          <Notice allowed={allowed} {...workload} />
+          {workload.data && (
+            <>
+              <p>
+                {workload.data.from} – {workload.data.until} · UTC · first 25
+              </p>
+              {!workload.data.bookings_authorized ? (
+                <p>Booking permission required.</p>
+              ) : (
+                <>
+                  {!workload.data.upcoming.length && <p>No upcoming records in this window.</p>}
+                  <ul>
+                    {workload.data.upcoming.map((booking) => (
+                      <li className="ops-reference" key={booking.id}>
+                        <Link href={'/operations/booking/' + booking.id}>
+                          {booking.scheduled_date} · {booking.id}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </>
+          )}
+        </section>
+        <section className="card">
+          <h2>Unassigned active support</h2>
+          {workload.data && (
+            <>
+              <p>{workload.data.scope}</p>
+              {!workload.data.support_authorized ? (
+                <p>Support permission required.</p>
+              ) : (
+                <>
+                  {!workload.data.unassigned.length && <p>No visible unassigned active cases.</p>}
+                  <ul>
+                    {workload.data.unassigned.map((support) => (
+                      <li className="ops-reference" key={support.id}>
+                        <Link href={'/support/' + support.id}>
+                          {support.priority} · {support.id}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </>
+          )}
+        </section>
         {Object.entries(directories)
           .filter(([, v]) => me.permissions?.includes(v.permission))
           .map(([key, v]) => (

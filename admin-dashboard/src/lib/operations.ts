@@ -87,6 +87,14 @@ export interface AnalyticsReport {
   observed_at: string;
   provenance: string;
   unavailable: string[];
+  inventory: {
+    kind: string;
+    status: string;
+    value: number | null;
+    suppressed: boolean;
+    updated_at: string;
+  }[];
+  inventory_scope: string;
 }
 export function utcRange(days: number, now = new Date()) {
   const end = new Date(now);
