@@ -348,14 +348,14 @@ footer {
   margin-bottom: 18px;
 }
 .ops-reference,
-dd,
-td {
+.ops-data dd,
+.ops-table td {
   overflow-wrap: anywhere;
 }
-dd {
+.ops-data dd {
   margin: 0 0 12px;
 }
-dt {
+.ops-data dt {
   font-weight: 600;
 }
 .metric-bar {

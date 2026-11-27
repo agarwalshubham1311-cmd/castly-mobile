@@ -13,6 +13,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class AnalyticsService {
   public static final int MIN_CELL=5;
+  @org.springframework.beans.factory.annotation.Autowired private com.fasterxml.jackson.databind.ObjectMapper mapper;
+  private Map<String,Object> bounded(Map<String,Object> result){try{if(mapper.writeValueAsBytes(result).length>240000)throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"Report exceeds the safe response budget; choose a shorter period");return result;}catch(com.fasterxml.jackson.core.JsonProcessingException error){throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Report serialization unavailable");}}
   public record Period(LocalDate from,LocalDate until) {
     public Period {
       if(from==null||until==null||until.isBefore(from)||until.isAfter(LocalDate.now(ZoneOffset.UTC))||java.time.temporal.ChronoUnit.DAYS.between(from,until)>365) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose an ordered UTC range of at most 366 days ending today or earlier");
@@ -27,7 +29,7 @@ public class AnalyticsService {
   public Map<String,Object> report(JdbcClient db,String report,Period period){
     var current=cells(db,report,period);var previous=cells(db,report,period.previous());
     if(current.size()>1000||previous.size()>1000) throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"Too many metric cells; narrow the range");
-    return Map.of("period",period,"timezone","UTC","semantics","Current state of entities CREATED in each UTC cohort; reclassified on status changes. Engagement cells instead use ACTIVITY day and distinct consented pseudonyms with qualifying actions. Neither is a historical state snapshot or proof of unique humans.","minimum_cell",MIN_CELL,"cells",current,"previous_cells",previous,"series",Map.of("weekly",group(current,false),"monthly",group(current,true)),"observed_at",Instant.now(),"provenance","Trigger-maintained v1 operational projection; transactionally updated; installation backfill covers current facts only.","unavailable",List.of("WAU/MAU and retention are UNAVAILABLE; daily actors count distinct consented pseudonyms with recorded search/profile/save/request/accept/message/complete actions; excludes activation, token refresh, notifications and workers; not proof of unique humans","MRR/ARR/revenue/tax/fees/refunds/settlement: verified currency amounts unavailable","Response times and historical acceptance cohorts before migration: unavailable","SLA compliance: no configured contractual targets"));
+    return bounded(Map.of("period",period,"timezone","UTC","semantics","Current state of entities CREATED in each UTC cohort; reclassified on status changes. Engagement cells instead use ACTIVITY day and distinct consented pseudonyms with qualifying actions. Neither is a historical state snapshot or proof of unique humans.","minimum_cell",MIN_CELL,"cells",current,"previous_cells",previous,"series",Map.of("weekly",group(current,false),"monthly",group(current,true)),"observed_at",Instant.now(),"provenance","Trigger-maintained v1 operational projection; transactionally updated; installation backfill covers current facts only.","unavailable",List.of("WAU/MAU and retention are UNAVAILABLE; daily actors count distinct consented pseudonyms with recorded search/profile/save/request/accept/message/complete actions; excludes activation, token refresh, notifications and workers; not proof of unique humans","MRR/ARR/revenue/tax/fees/refunds/settlement: verified currency amounts unavailable","Response times and historical acceptance cohorts before migration: unavailable","SLA compliance: no configured contractual targets")));
   }
   public static List<Map<String,Object>> group(List<Map<String,Object>> cells,boolean monthly){
     var groups=new TreeMap<String,Map<String,Object>>();
@@ -54,6 +56,6 @@ public class AnalyticsService {
     StringBuilder csv=new StringBuilder("day,kind,status,value,suppressed,updated_at\r\n");
     for(var row:cells){var fields=new ArrayList<String>();for(String key:List.of("day","kind","status","value","suppressed","updated_at")) fields.add(csvCell(row.get(key)));csv.append(String.join(",",fields)).append("\r\n");}
     var audit=one(db.sql("insert into admin_private.report_exports(report,from_day,until_day,row_count) values(:report,:from,:until,:rows) returning id,expires_at").param("report",report).param("from",period.from()).param("until",period.until()).param("rows",cells.size()));
-    return Map.of("id",audit.get("id"),"expires_at",audit.get("expires_at"),"filename","castly-"+report+"-"+period.from()+".csv","csv",csv.toString(),"note","Immediate bounded download only; no server-stored file or reusable URL. Downloaded copies cannot be remotely expired.");
+    return bounded(Map.of("id",audit.get("id"),"expires_at",audit.get("expires_at"),"filename","castly-"+report+"-"+period.from()+".csv","csv",csv.toString(),"note","Immediate bounded download only; no server-stored file or reusable URL. Downloaded copies cannot be remotely expired."));
   }
 }

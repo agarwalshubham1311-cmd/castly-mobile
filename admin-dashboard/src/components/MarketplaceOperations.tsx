@@ -144,7 +144,7 @@ export function OperationsDirectory({ kind }: { kind: Kind }) {
           {result.data && (
             <div className="card">
               <div className="table-wrap">
-                <table>
+                <table className="ops-table">
                   <caption>{contract.title} · bounded page, up to 25 records</caption>
                   <thead>
                     <tr>
@@ -231,7 +231,7 @@ export function OperationDetail({ kind, id }: { kind: Kind; id: string }) {
         <>
           <section className="card">
             <h2>{result.data.record.status}</h2>
-            <dl>
+            <dl className="ops-data">
               <dt>Category</dt>
               <dd>{result.data.record.category}</dd>
               <dt>Client / owner</dt>
@@ -258,7 +258,7 @@ export function OperationDetail({ kind, id }: { kind: Kind; id: string }) {
               <dd>{result.data.record.updated_at}</dd>
             </dl>
             <h3>Minimized source facts</h3>
-            <dl>
+            <dl className="ops-data">
               {Object.entries(JSON.parse(result.data.record.facts) as Record<string, unknown>).map(
                 ([key, value]) => (
                   <div key={key}>
@@ -359,7 +359,7 @@ export function SupportDirectory({ investigation = false }: { investigation?: bo
       {result.data && (
         <section className="card">
           <div className="table-wrap">
-            <table>
+            <table className="ops-table">
               <caption>Confidential cases · bounded page</caption>
               <thead>
                 <tr>
@@ -635,7 +635,7 @@ export function OperationsOverview() {
         <h2>Operational health</h2>
         <Notice allowed={allowed} {...result} />
         {result.data && (
-          <dl>
+          <dl className="ops-data">
             {Object.entries(result.data).map(([k, v]) => (
               <div key={k}>
                 <dt>{k.replaceAll('_', ' ')}</dt>

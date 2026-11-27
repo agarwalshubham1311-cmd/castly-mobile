@@ -8,7 +8,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 function MetricTable({ cells, label }: { cells: MetricCell[]; label: string }) {
   return (
     <div className="table-wrap">
-      <table>
+      <table className="ops-table">
         <caption>{label} · UTC reporting day; source-specific definitions</caption>
         <thead>
           <tr>
@@ -306,7 +306,7 @@ export function Reports() {
       {result.data && (
         <section className="card">
           <div className="table-wrap">
-            <table>
+            <table className="ops-table">
               <caption>Your aggregate exports</caption>
               <thead>
                 <tr>
