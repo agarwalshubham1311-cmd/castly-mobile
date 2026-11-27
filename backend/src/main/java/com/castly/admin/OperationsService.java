@@ -53,7 +53,10 @@ public class OperationsService {
   }
   public Page cases(JdbcClient db,UUID after,int limit,String status) { return cases(db,after,limit,status,false); }
   public Page cases(JdbcClient db,UUID after,int limit,String status,boolean investigation) {
-    return page(rows(db.sql("select id,category,resource_id,priority,status,assigned_to,version,created_at,updated_at,due_at from admin_private.support_cases where category"+(investigation?"=":"<>")+"'investigation' and id>:after and (:status='' or status=:status) order by id limit :limit").param("after",after).param("status",status).param("limit",limit+1)),limit);
+    var params=new HashMap<String,Object>();params.put("after",after);params.put("limit",limit+1);
+    String where=" where category"+(investigation?"=":"<>")+"'investigation' and id>:after";
+    if(!status.isBlank()){where+=" and status=:status";params.put("status",status);}
+    return page(rows(db.sql("select id,category,resource_id,priority,status,assigned_to,version,created_at,updated_at,due_at from admin_private.support_cases"+where+" order by id limit :limit").params(params)),limit);
   }
   public Map<String,Object> caseDetail(JdbcClient db,UUID id) {
     return Map.of("record",one(db.sql("select * from admin_private.support_cases where id=:id").param("id",id)),

@@ -234,4 +234,10 @@ revoke all on function private.ops_project_restriction() from public,anon,authen
 create trigger m73_project after insert or update or delete on enforcement_private.decisions for each row execute function private.ops_project_restriction();
 insert into admin_private.ops_records(kind,id,status,category,created_at,facts) select 'restriction',id,state,'restriction',notified_at,'{}' from enforcement_private.decisions;
 
+create unique index ops_verification_reference on admin_private.verification_summaries(request_id);
+create index support_resource_reference on admin_private.support_cases(resource_id,id);
+create index support_case_cursor on admin_private.support_cases(id) where category<>'investigation';
+create index support_investigation_cursor on admin_private.support_cases(id) where category='investigation';
+create index support_case_status_cursor on admin_private.support_cases(status,id) where category<>'investigation';
+create index support_investigation_status_cursor on admin_private.support_cases(status,id) where category='investigation';
 commit;
