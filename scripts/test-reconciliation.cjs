@@ -120,6 +120,7 @@ for (const withOldRpcs of [false, true]) {
   file(db, 'migrations/20261127110000_operations_analytics.sql');
   file(db, 'migrations/20261127120000_consented_activity_aggregates.sql');
   file(db, 'migrations/20261127130000_safe_queue_telemetry.sql');
+  file(db, 'migrations/20261127140000_operations_drilldown_indexes.sql');
   file(db, 'tests/admin-operations-analytics.sql');
   console.log(`PASS ${db}: inventory, refusal gates, preparation preserving legacy M1, API/RLS/Storage actors, cutover, data and ledger preservation`);
 }

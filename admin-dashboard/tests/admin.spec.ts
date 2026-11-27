@@ -397,6 +397,8 @@ test('M73 and M74 real BFF operations, confidential cases, suppressed analytics 
   await expect(
     page.getByRole('heading', { name: 'Marketplace operations', exact: true }),
   ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Upcoming accepted bookings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Unassigned active support' })).toBeVisible();
   const dir =
     process.env.CASTLY_ADMIN_SCREENSHOT_DIR ??
     path.join(process.cwd(), '../artifacts/phase7/m73-m74/screenshots');
@@ -422,6 +424,8 @@ test('M73 and M74 real BFF operations, confidential cases, suppressed analytics 
     await page.goto('/' + route);
     await expect(page.getByRole('status')).toHaveCount(0);
     await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
+    if (route === 'analytics/executive' || route === 'analytics/growth')
+      await expect(page.getByRole('heading', { name: 'Current lifetime inventory' })).toBeVisible();
     for (const width of [360, 390, 430, 1440]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
       await expect

@@ -74,3 +74,9 @@ test('query filters cannot pass export bodies, URL overrides or arbitrary dates'
   for (const key of ['sql', 'url', 'bucket', 'token', 'permission'])
     assert.throws(() => cleanQuery(new URLSearchParams({ [key]: 'x' })));
 });
+
+test('bounded workload is a read-only fixed proxy route', () => {
+  assert.equal(allowedBackend('GET', 'operations/workload'), true);
+  assert.equal(allowedBackend('POST', 'operations/workload'), false);
+  assert.equal(allowedBackend('GET', 'operations/workload/raw'), false);
+});

@@ -1,6 +1,8 @@
 -- Disposable synthetic fixture. Every write is rolled back. Never run on hosted databases.
 begin;
 revoke usage on schema auth from castly_api;
+-- Forward-only drill-down indexes never add SQL access.
+
 create schema m734_test;
 create function m734_test.ok(value boolean,label text) returns void language plpgsql security invoker as $$begin if value is distinct from true then raise exception 'FAIL %',label;end if;raise notice 'PASS %',label;end$$;
 create function m734_test.denied(statement text,label text) returns void language plpgsql security invoker as $$begin begin execute statement;exception when insufficient_privilege then raise notice 'PASS %',label;return;end;raise exception 'FAIL % unexpectedly permitted',label;end$$;
@@ -9,6 +11,7 @@ grant execute on all functions in schema m734_test to castly_api,castly_engageme
 select m734_test.ok((select count(*)=9 and bool_and(relrowsecurity) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='admin_private' and c.relname in('ops_records','ops_history','support_cases','case_events','case_notes','metric_cells','report_exports','ops_totals','activity_cells')),'new operational and reporting tables use RLS');
 select m734_test.ok(not exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and (p.proname like 'ops_%' or p.proname like 'support_%' or p.proname='report_export_audit') and p.prosecdef),'all new helpers are SECURITY INVOKER');
 select m734_test.ok(not has_schema_privilege('castly_api','auth','USAGE'),'auth schema remains inaccessible');
+select m734_test.ok((select count(*)=4 from pg_indexes where schemaname='admin_private' and indexname in('ops_upcoming_booking','ops_related_dispute','support_active_unassigned','support_related_reference')),'bounded workload and related-record indexes installed');
 select m734_test.ok(not has_table_privilege('castly_api','public.bookings','UPDATE'),'bookings table-wide UPDATE remains denied');
 select m734_test.ok(not exists(select 1 from pg_roles where rolname='castly_api' and (rolsuper or rolbypassrls)),'API has no bypass/owner shortcut');
 insert into auth.users(id) values('73400000-0000-0000-0000-000000000001'),('73400000-0000-0000-0000-000000000002'),('73400000-0000-0000-0000-000000000003');

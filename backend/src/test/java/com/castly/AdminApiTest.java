@@ -1875,4 +1875,53 @@ class AdminApiTest {
       call("GET","/analytics/marketplace?from="+LocalDate.now(ZoneOffset.UTC).minusDays(299)+"&until="+LocalDate.now(ZoneOffset.UTC),34,session,null).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.detail").value("Report exceeds the safe response budget; choose a shorter period"));
     } finally {owner("delete from admin_private.metric_cells where status like 'BUDGET_FIXTURE_%';");}
   }
+  @Test
+  void m734BoundedWorkloadRetainsSeparatePermissionsAndExcludesClosedCases() throws Exception {
+    String session=login(31),analyst=login(34),support=login(33);
+    String id=m73Case(session);
+    var workload=object(call("GET","/operations/workload",31,session,null).andExpect(status().isOk()));
+    assertEquals("UTC",workload.get("timezone"));
+    assertEquals(LocalDate.now(ZoneOffset.UTC).plusDays(6).toString(),workload.get("until"));
+    assertTrue(((List<?>)workload.get("upcoming")).size()<=25);
+    assertTrue(((List<Map<String,Object>>)workload.get("unassigned")).stream().anyMatch(r->id.equals(r.get("id"))));
+    assertFalse(workload.toString().contains("note"));
+    call("GET","/operations/workload",34,analyst,null).andExpect(status().isForbidden());
+    call("GET","/operations/workload",33,support,null).andExpect(status().isForbidden());
+    call("GET","/operations/workload",31,UUID.randomUUID().toString(),null).andExpect(status().isForbidden());
+    call("GET","/operations/workload",31,session,null,"aal1",0).andExpect(status().isForbidden());
+    call("PATCH","/operations/cases/"+id,31,session,json.writeValueAsString(Map.of("version",1,"status","ASSIGNED","assigned_to",u(33),"priority","NORMAL"))).andExpect(status().isOk());
+    var assigned=object(call("GET","/operations/workload",31,session,null).andExpect(status().isOk()));
+    assertFalse(((List<Map<String,Object>>)assigned.get("unassigned")).stream().anyMatch(r->id.equals(r.get("id"))));
+  }
+
+  @Test
+  void m734LifetimeInventoryIsSuppressedAndDoesNotFollowCreationPeriod() throws Exception {
+    String analyst=login(34);
+    var first=object(call("GET","/analytics/executive?from=2020-01-01&until=2020-01-01",34,analyst,null).andExpect(status().isOk()));
+    var second=object(call("GET","/analytics/executive?from=2021-01-01&until=2021-01-01",34,analyst,null).andExpect(status().isOk()));
+    assertEquals(first.get("inventory"),second.get("inventory"));
+    var inventory=(List<Map<String,Object>>)first.get("inventory");assertFalse(inventory.isEmpty());
+    for(var metric:inventory) {
+      assertTrue(List.of("account","talent").contains(metric.get("kind")));
+      if(Boolean.TRUE.equals(metric.get("suppressed"))) assertNull(metric.get("value"));
+      else assertTrue(((Number)metric.get("value")).longValue()>=5);
+      assertFalse(metric.containsKey("id"));
+    }
+    call("GET","/analytics/executive?from=2020-01-01&until=2020-01-01",33,login(33),null).andExpect(status().isForbidden());
+  }
+
+  @Test
+  void m734UpcomingAndRelatedDisputesUseRealSourceFactsAndRls() throws Exception {
+    String booking=UUID.randomUUID().toString(),dispute=UUID.randomUUID().toString();
+    owner("insert into public.talent_profiles(id,display_name,category_id,city,day_rate,bio,published) values('"+u(2)+"','Synthetic actor','actors','Pune',1000,'Test',true) on conflict(id) do nothing; insert into public.bookings(id,client_id,talent_id,project_type,proposed_date,location,requirements,indicative_budget,status) values('"+booking+"','"+u(1)+"','"+u(2)+"','Editorial',current_date+1,'Pune','Synthetic bounded workload regression',1000,'accepted'); insert into public.booking_disputes(id,booking_id,owner_id,counterparty_id,statement,consent_version) values('"+dispute+"','"+booking+"','"+u(1)+"','"+u(2)+"','Synthetic private statement must not leak to workload','dispute-text-v1');");
+    String adminSession=login(31),supportSession=login(33);
+    var workload=object(call("GET","/operations/workload",31,adminSession,null).andExpect(status().isOk()));
+    assertTrue(((List<Map<String,Object>>)workload.get("upcoming")).stream().anyMatch(r->booking.equals(r.get("id"))));
+    var allowed=object(call("GET","/operations/directory/booking/"+booking,31,adminSession,null).andExpect(status().isOk()));
+    assertTrue(((List<Map<String,Object>>)allowed.get("related_disputes")).stream().anyMatch(r->dispute.equals(r.get("id"))));
+    assertFalse(allowed.toString().contains("Synthetic private statement"));
+    var hidden=object(call("GET","/operations/directory/booking/"+booking,33,supportSession,null).andExpect(status().isOk()));
+    assertEquals(List.of(),hidden.get("related_disputes"));
+  }
+
 }
