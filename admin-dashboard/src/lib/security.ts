@@ -2,12 +2,14 @@ const uuid = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-
 export function allowedBackend(method: string, path: string) {
   const routes: Record<string, RegExp> = {
     GET: new RegExp(
-      `^(me|principals|sessions|audit|users|users/${uuid}|users/${uuid}/bookings|users/${uuid}/access|account-queues/(appeals|approvals|overdue)|users/verifications|users/verifications/${uuid}|operations/review/(dispute|report)/${uuid}|operations/(health|summary|workload)|operations/directory/(booking|dispute|report|subscription|grant)(/${uuid})?|operations/(cases|investigations)(/${uuid})?|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)|analytics/exports/history)$`,
+      `^(me|principals|sessions|audit|users|users/${uuid}|users/${uuid}/bookings|users/${uuid}/access|account-queues/(appeals|approvals|overdue)|users/verifications|users/verifications/${uuid}|operations/review/queue/(dispute|report)(/${uuid})?|operations/review/(dispute|report)/${uuid}|operations/billing(/${uuid})?|operations/(health|summary|workload|support-policy)|operations/privacy/(cases/${uuid}|runs|dry-run)|operations/directory/(booking|dispute|report|subscription|grant)(/${uuid})?|operations/cases/${uuid}/(sla|messages)|operations/(cases|investigations)(/${uuid})?|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)|analytics/exports/history)$`,
     ),
     POST: new RegExp(
-      `^(sessions|invitations|invitations/activate|users/${uuid}/access|users/verifications/${uuid}/decision|users/verifications/${uuid}/evidence/${uuid}/preview|operations/review/(dispute|report)/${uuid}/decision|operations/review/dispute/${uuid}/evidence/${uuid}/preview|operations/(cases|investigations)|operations/(cases|investigations)/${uuid}/notes|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)/export)$`,
+      `^(sessions|invitations|invitations/activate|users/${uuid}/access|users/verifications/${uuid}/decision|users/verifications/${uuid}/evidence/${uuid}/preview|operations/review/(dispute|report)/${uuid}/decision|operations/review/report/${uuid}/target-evidence|operations/review/dispute/${uuid}/evidence/${uuid}/preview|operations/support-policy|operations/privacy/(cases/${uuid}/holds|holds/${uuid}/release|requests/${uuid}/decision)|operations/cases/${uuid}/(messages|read|owner|staff)|operations/(cases|investigations)|operations/(cases|investigations)/${uuid}/notes|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)/export)$`,
     ),
-    PATCH: new RegExp(`^(principals/${uuid}|operations/(cases|investigations)/${uuid})$`),
+    PATCH: new RegExp(
+      `^(operations/review/queue/(dispute|report)/${uuid}|principals/${uuid}|operations/(cases|investigations)/${uuid})$`,
+    ),
     DELETE: new RegExp(`^sessions/${uuid}$`),
   };
   return !!routes[method]?.test(path);
@@ -40,6 +42,8 @@ export function cleanQuery(query: URLSearchParams) {
       ![
         'after',
         'before',
+        'before_at',
+        'before_id',
         'limit',
         'q',
         'role',
@@ -51,6 +55,15 @@ export function cleanQuery(query: URLSearchParams) {
         'category',
         'reference',
         'scheduled',
+        'severity_rank',
+        'priority_rank',
+        'created',
+        'severity',
+        'unassigned',
+        'kind',
+        'olderHours',
+        'beforeAt',
+        'beforeId',
       ].includes(key) ||
       value.length > (key === 'q' ? 80 : 50)
     )
@@ -129,6 +142,18 @@ export const PERMISSION_NAV: readonly {
     label: 'Revenue and subscriptions',
     permission: 'finance.read',
     module: 'analytics',
+  },
+  {
+    href: '/operations/privacy',
+    label: 'Privacy and retention',
+    permission: 'privacy.read',
+    module: 'support',
+  },
+  {
+    href: '/operations/billing',
+    label: 'Billing processing',
+    permission: 'finance.read',
+    module: 'billing',
   },
   { href: '/reports', label: 'Export history', permission: 'reports.export', module: 'exports' },
   {

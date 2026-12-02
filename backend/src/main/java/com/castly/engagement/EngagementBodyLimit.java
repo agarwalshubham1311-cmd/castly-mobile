@@ -13,16 +13,17 @@ public final class EngagementBodyLimit extends OncePerRequestFilter {
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws IOException, ServletException {
     String path = request.getRequestURI().substring(request.getContextPath().length());
-    if (!path.startsWith("/api/v1/engagement/")) {
+    if (!path.startsWith("/api/v1/engagement/") && !path.startsWith("/api/v1/support/")) {
       chain.doFilter(request, response);
       return;
     }
-    if (request.getContentLengthLong() > 65536) {
+    final int maxBytes=path.startsWith("/api/v1/support/")?16384:65536;
+    if (request.getContentLengthLong() > maxBytes) {
       response.setStatus(413);
       response.setContentType("application/problem+json");
       response
           .getWriter()
-          .write("{\"status\":413,\"title\":\"Engagement request exceeds size limit\"}");
+          .write("{\"status\":413,\"title\":\"Request exceeds size limit\"}");
       return;
     }
     if (path.equals("/api/v1/engagement/webhooks/email")) {
@@ -42,13 +43,13 @@ public final class EngagementBodyLimit extends OncePerRequestFilter {
 
                   public int read() throws IOException {
                     int value = original.read();
-                    if (value != -1 && ++seen > 65536) throw new TooLarge();
+                    if (value != -1 && ++seen > maxBytes) throw new TooLarge();
                     return value;
                   }
 
                   public int read(byte[] b, int offset, int length) throws IOException {
-                    int n = original.read(b, offset, Math.min(length, 65537 - seen));
-                    if (n > 0 && ((seen += n) > 65536)) throw new TooLarge();
+                    int n = original.read(b, offset, Math.min(length, maxBytes + 1 - seen));
+                    if (n > 0 && ((seen += n) > maxBytes)) throw new TooLarge();
                     return n;
                   }
 

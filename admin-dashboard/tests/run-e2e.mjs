@@ -81,23 +81,25 @@ const fixture = http.createServer(async (req, res) => {
   if (url.pathname.endsWith('/token')) {
     if (body.password !== 'local-fixture-only') return res.writeHead(400).end('{}');
     id =
-      body.email === 'super@example.test'
-        ? uid(31)
-        : body.email === 'operations@example.test'
-          ? uid(36)
-          : body.email === 'restricted@example.test'
-            ? uid(87)
-            : body.email === 'm72-moderator@example.test'
-              ? uid(43)
-              : body.email === 'moderator@example.test'
-                ? uid(32)
-                : body.email === 'support@example.test'
-                  ? uid(33)
-                  : body.email === 'analyst@example.test'
-                    ? uid(34)
-                    : body.email === 'invitee@example.test'
-                      ? uid(40)
-                      : uid(1);
+      body.email === 'support-owner@example.test'
+        ? uid(2)
+        : body.email === 'super@example.test'
+          ? uid(31)
+          : body.email === 'operations@example.test'
+            ? uid(36)
+            : body.email === 'restricted@example.test'
+              ? uid(87)
+              : body.email === 'm72-moderator@example.test'
+                ? uid(43)
+                : body.email === 'moderator@example.test'
+                  ? uid(32)
+                  : body.email === 'support@example.test'
+                    ? uid(33)
+                    : body.email === 'analyst@example.test'
+                      ? uid(34)
+                      : body.email === 'invitee@example.test'
+                        ? uid(40)
+                        : uid(1);
     return res.end(
       JSON.stringify({ access_token: token(id), refresh_token: 'local-' + id, expires_in: 3600 }),
     );
@@ -244,6 +246,27 @@ try {
   await new Promise((r) => fixture.listen(19198, '127.0.0.1', r));
   const javaLog = fs.openSync(path.join(os.tmpdir(), 'castly-admin-e2e-java.log'), 'w');
   logs.push(javaLog);
+  run(
+    'docker',
+    [
+      'exec',
+      '-i',
+      'castly-spring-test-db',
+      'psql',
+      '-U',
+      'postgres',
+      '-d',
+      'castly_spring_test',
+      '-v',
+      'ON_ERROR_STOP=1',
+    ],
+    {
+      input: fs.readFileSync(
+        path.join(root, 'backend/scripts/billing-browser-fixtures.sql'),
+        'utf8',
+      ),
+    },
+  );
   java = spawn(
     process.env.CASTLY_JAVA ?? 'java',
     ['-jar', path.join(root, 'backend/target/castly-api-0.1.0-SNAPSHOT.jar')],
@@ -260,6 +283,10 @@ try {
         CASTLY_ADMIN_ENABLED: 'true',
         CASTLY_ADMIN_USERS_ENABLED: 'true',
         CASTLY_ADMIN_OPERATIONS_ENABLED: 'true',
+        CASTLY_SUPPORT_ENABLED: 'true',
+        CASTLY_BILLING_OPERATIONS_ENABLED: 'true',
+        CASTLY_RETENTION_WORKER_ENABLED: 'false',
+        CASTLY_RETENTION_POLICY_APPROVED: 'false',
         CASTLY_ADMIN_ANALYTICS_ENABLED: 'true',
         CASTLY_ADMIN_EXPORTS_ENABLED: 'true',
         CASTLY_ADMIN_ENFORCEMENT_ENABLED: 'true',

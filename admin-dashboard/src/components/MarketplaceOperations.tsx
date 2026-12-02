@@ -14,6 +14,7 @@ import type { Page } from '@/lib/users';
 import { useAdmin } from './AdminShell';
 import { useResource } from './UserManagement';
 import { TrustReview } from './TrustReview';
+import { CaseSupportConsole } from './CaseSupportConsole';
 import { ConfirmDialog } from './ConfirmDialog';
 // A retry after a lost response reuses the same actor-bound key; a different intent gets a new key.
 function useIntentKey() {
@@ -80,6 +81,9 @@ export function OperationsDirectory({ kind }: { kind: Kind }) {
     <>
       <p className="eyebrow">Marketplace / Oversight</p>
       <h1>{contract.title}</h1>
+      {(kind === 'report' || kind === 'dispute') && (
+        <Link href={`/operations/review-queue/${kind}`}>Open roster-protected review queue</Link>
+      )}
       <p className="muted">
         Read-only source facts. Existing participant, reviewer and account policies remain
         authoritative.
@@ -335,7 +339,7 @@ export function OperationDetail({ kind, id }: { kind: Kind; id: string }) {
         </>
       )}
       {(kind === 'dispute' || kind === 'report') && result.data && (
-        <TrustReview kind={kind} id={id} />
+        <TrustReview key={`${kind}/${id}/${me.user_id}/${me.version}`} kind={kind} id={id} />
       )}
       {creating && (
         <ConfirmDialog title="Open a confidential support case" onClose={() => setCreating(false)}>
@@ -599,6 +603,12 @@ export function SupportDetail({
           </section>
         </>
       )}
+      {!investigation && (
+        <CaseSupportConsole
+          key={`${id}/${me.user_id}/${me.version}/${result.data?.record.version}`}
+          id={id}
+        />
+      )}
       {confirm && (
         <ConfirmDialog
           title="Confirm operational case transition"
@@ -619,7 +629,7 @@ export function SupportDetail({
 export function OperationsOverview() {
   const me = useAdmin(),
     allowed = !!me.modules?.operations && !!me.permissions?.includes('operations.read'),
-    result = useResource<Record<string, string>>('operations/health', allowed);
+    result = useResource<Record<string, unknown>>('operations/health', allowed);
   const summary = useResource<
     { kind: string; status: string; value: number; updated_at: string }[]
   >('operations/summary', allowed);
@@ -628,6 +638,10 @@ export function OperationsOverview() {
     until: string;
     bookings_authorized: boolean;
     support_authorized: boolean;
+    numeric: Record<string, number | null>;
+    counter_precision: string;
+    counter_observed_at: string;
+    overdue: { id: string; status: string; priority: string; started_at: string }[];
     upcoming: { id: string; status: string; scheduled_date: string }[];
     unassigned: { id: string; status: string; priority: string }[];
     scope: string;
@@ -670,6 +684,38 @@ export function OperationsOverview() {
           failures are unavailable without durable source records.
         </p>
       </section>
+      {workload.data?.numeric && (
+        <section className="card">
+          <h2>Operational alert counts</h2>
+          <p>{workload.data.counter_precision}</p>
+          <p>Observed {workload.data.counter_observed_at}</p>
+          <div className="ops-grid">
+            {Object.entries(workload.data.numeric)
+              .filter(([, value]) => value !== null)
+              .map(([name, value]) => (
+                <div className="card" key={name}>
+                  <p className="eyebrow">{name.replaceAll('_', ' ')}</p>
+                  <strong>{value}</strong>
+                </div>
+              ))}
+          </div>
+          <h3>Overdue support escalation preview</h3>
+          <p>
+            First 25 matching records from bounded deadline indexes. Cases remain open for human
+            action.
+          </p>
+          {!workload.data.overdue.length && <p>No visible overdue support cases.</p>}
+          <ul>
+            {workload.data.overdue.map((row) => (
+              <li key={row.id} className="ops-reference">
+                <Link href={`/support/${row.id}`}>
+                  {row.priority} · {row.status} · {row.id}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="ops-grid">
         <section className="card">
           <h2>Upcoming accepted bookings</h2>
@@ -745,7 +791,11 @@ export function OperationsOverview() {
             {Object.entries(result.data).map(([k, v]) => (
               <div key={k}>
                 <dt>{k.replaceAll('_', ' ')}</dt>
-                <dd>{v}</dd>
+                <dd>
+                  <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                    {typeof v === 'string' ? v : JSON.stringify(v, null, 2)}
+                  </pre>
+                </dd>
               </div>
             ))}
           </dl>

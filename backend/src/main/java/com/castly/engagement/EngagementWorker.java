@@ -550,8 +550,18 @@ public class EngagementWorker implements AutoCloseable {
             });
       } catch (org.springframework.web.server.ResponseStatusException
           | org.springframework.dao.DataAccessException ignored) {
-        /* fail closed; only aggregate scheduler error metrics belong here */
+        recordFailure("schedule.recipient",ignored instanceof org.springframework.dao.DataAccessException?"DATABASE_OPERATION":"SOURCE_AUTHORIZATION");
       }
+    }
+  }
+
+  /** Sanitized durable observations only. No payloads, identities, exceptions or credentials persisted. */
+  public void recordFailure(String operation,String code) {
+    if(!flags.worker)return;
+    try { db.sql("insert into operations_private.worker_failures(operation,code) values(:operation,:code)").param("operation",operation).param("code",code).update(); }
+    catch(org.springframework.dao.DataAccessException unavailable) {
+      // Database outages cannot be durably recorded in that database. Keep availability explicit in reports.
+      org.slf4j.LoggerFactory.getLogger(EngagementWorker.class).warn("Worker failure telemetry unavailable; durable observations are incomplete");
     }
   }
 

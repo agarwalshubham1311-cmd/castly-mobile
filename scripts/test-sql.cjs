@@ -62,4 +62,11 @@ testSQL(fs.readFileSync(path.join(__dirname, '../supabase/tests/phase6-worker-se
 testSQL(fs.readFileSync(path.join(__dirname, '../supabase/tests/admin-users.sql'), 'utf8'));
 testSQL(fs.readFileSync(path.join(__dirname, '../supabase/tests/admin-enforcement.sql'), 'utf8'));
 testSQL(fs.readFileSync(path.join(__dirname, '../supabase/tests/admin-operations-analytics.sql'), 'utf8'));
+testSQL(fs.readFileSync(path.join(__dirname, '../supabase/tests/support-privacy.sql'), 'utf8'));
+testSQL(fs.readFileSync(path.join(__dirname, '../supabase/tests/operational-telemetry.sql'), 'utf8'));
+testSQL(fs.readFileSync(path.join(__dirname, '../supabase/tests/review-coordination.sql'), 'utf8'));
+testSQL(fs.readFileSync(path.join(__dirname, '../supabase/tests/operational-counters.sql'), 'utf8'));
+testSQL(fs.readFileSync(path.join(__dirname, '../supabase/tests/engagement-windows.sql'), 'utf8'));
+testSQL(fs.readFileSync(path.join(__dirname, '../supabase/tests/registration-retention.sql'), 'utf8'));
+testSQL(fs.readFileSync(path.join(__dirname, '../supabase/tests/billing-processing.sql'), 'utf8'));
 console.log('PASS: migrations and RLS policy tests on PostgreSQL. Test fixtures rolled back.');

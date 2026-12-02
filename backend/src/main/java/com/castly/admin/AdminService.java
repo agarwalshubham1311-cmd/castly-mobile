@@ -15,6 +15,10 @@ public class AdminService {
   private final ActorDatabase data;
   private final AdminSettings settings;
 
+  @org.springframework.beans.factory.annotation.Value("${castly.support.enabled:false}")
+  private boolean supportEnabled;
+  @org.springframework.beans.factory.annotation.Value("${castly.billing.operations-enabled:false}")
+  private boolean billingEnabled;
   @org.springframework.beans.factory.annotation.Value("${castly.admin.users-enabled:false}")
   private boolean usersEnabled;
 
@@ -228,7 +232,7 @@ public class AdminService {
         false,
         db -> {
           var result = principal(db, id.user());
-          result.put("modules", Map.of("user_management", usersEnabled,"operations",operationsSettings.operations(),"analytics",operationsSettings.analytics(),"exports",operationsSettings.exports()));
+          result.put("modules", Map.of("user_management", usersEnabled,"operations",operationsSettings.operations(),"analytics",operationsSettings.analytics(),"exports",operationsSettings.exports(),"support",supportEnabled,"billing",billingEnabled&&operationsSettings.operations()));
           result.put(
               "expires_at",
               db.sql("select expires_at::text from admin_private.sessions where id=:s")

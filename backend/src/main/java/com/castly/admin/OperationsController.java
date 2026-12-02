@@ -59,15 +59,10 @@ public class OperationsController {
   @PostMapping("/cases/{id}/notes")
   public Map<String,Object> note(@AuthenticationPrincipal Jwt jwt,@RequestHeader("X-Castly-Admin-Session") UUID session,@PathVariable UUID id,@Valid @RequestBody Note input,HttpServletRequest request){
     settings.require(settings.operations());
-    return admin.authorized(jwt,session,request,"support.manage","Append confidential investigation note",true,db->{
-      one(db.sql("select id from admin_private.support_cases where id=:id").param("id",id));
-      var prior=rows(db.sql("select id,case_id,note,created_at from admin_private.case_notes where actor_id=private.request_user_id() and request_key=:key").param("key",input.requestKey()));
-      if(!prior.isEmpty()){
-        var v=prior.getFirst();if(!v.get("case_id").toString().equals(id.toString())||!v.get("note").equals(input.note().trim())) throw OperationsService.conflict();return v;
-      }
-      return one(db.sql("insert into admin_private.case_notes(case_id,request_key,note) values(:id,:key,:note) returning id,case_id,note,created_at").param("id",id).param("key",input.requestKey()).param("note",input.note().trim()));
-    });
+    return admin.authorized(jwt,session,request,"support.manage","Append confidential investigation note",true,
+      db->operations.appendNote(db,id,input.requestKey(),input.note()));
   }
+
   @GetMapping("/summary")
   public List<Map<String,Object>> summary(@AuthenticationPrincipal Jwt jwt,@RequestHeader("X-Castly-Admin-Session") UUID session,HttpServletRequest request){
     settings.require(settings.operations());
@@ -79,7 +74,7 @@ public class OperationsController {
     return admin.authorized(jwt,session,request,"operations.read","Review safe application health",false,db->{
       db.sql("select 1").query(Integer.class).single();
       var result=new LinkedHashMap<String,Object>();result.put("api","UP");result.put("database","UP");result.put("observed_at",java.time.Instant.now());
-      result.put("queue_states",rows(db.sql("select state,channel,value,updated_at from operations_private.queue_counts order by state,channel limit 16")).toString());
+      result.put("queue_states",rows(db.sql("select state,channel,value,updated_at from operations_private.queue_counts order by state,channel limit 16")));
       result.put("queue_scope","Current retained jobs by state; retry is queued with attempts>0; empty projection means no retained jobs, not delivery success");
       long count=0,errors=0;double totalMillis=0;
       for(var timer:meters.find("http.server.requests").timers()){count+=timer.count();totalMillis+=timer.totalTime(java.util.concurrent.TimeUnit.MILLISECONDS);String code=timer.getId().getTag("status");if(code!=null&&code.startsWith("5"))errors+=timer.count();}
@@ -87,7 +82,11 @@ public class OperationsController {
       result.put("http_server_errors",count==0?"UNAVAILABLE":Long.toString(errors));
       result.put("http_mean_latency_ms",count==0?"UNAVAILABLE":Double.toString(totalMillis/count));
       result.put("http_scope","Micrometer process-lifetime observations, not persisted cross-replica SLOs or latency percentiles");
-      result.put("oldest_pending_age","UNAVAILABLE: no age projection");result.put("scheduler_failures","UNAVAILABLE: no durable failure ledger");result.put("sla","UNCONFIGURED");return result;
+      result.put("oldest_pending",rows(db.sql("select state,channel,greatest(0,extract(epoch from(clock_timestamp()-created_at))) as age_seconds,updated_at from operations_private.queue_times where state in('queued','retry','sending','ticket') order by created_at,id limit 1")));
+      result.put("oldest_pending_scope","Oldest currently retained pending source job; an empty result means no pending jobs, not delivery success. Transaction-maintained across replicas.");
+      result.put("scheduler_failures",rows(db.sql("select day,operation,code,value,updated_at from operations_private.failure_counts where day>=current_date-30 order by day desc,operation,code limit 372")));
+      result.put("scheduler_failure_scope","Durable observed failures only after telemetry installation and while database writes are available; a database outage cannot prove zero failures. No cross-replica uptime guarantee.");
+      result.put("sla","Versioned internal support targets; authorized case-level drill-down preserves pauses, critical monitoring and recorded breaches.");return result;
     });
   }
   @GetMapping("/workload")

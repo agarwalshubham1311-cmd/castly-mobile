@@ -41,6 +41,7 @@ import org.springframework.test.web.servlet.*;
       "castly.trust.evidence-enabled=true",
       "castly.trust.evidence-policy-version=fixture-image-v1",
       "castly.google.enabled=true",
+      "castly.billing.operations-enabled=true",
       "castly.google.checkout-enabled=true",
       "castly.google.package-name=com.castly.fixture",
       "castly.google.account-key=local-fixture-account-association-key-32-characters",
@@ -55,7 +56,7 @@ class BusinessApiTest {
   static void prepare(org.springframework.test.context.DynamicPropertyRegistry registry) {
     try {
       int status =
-          new ProcessBuilder("node", "scripts/prepare-test-db.cjs").inheritIO().start().waitFor();
+          com.castly.testutil.TestProcesses.run(new ProcessBuilder("node", "scripts/prepare-test-db.cjs"));
       if (status != 0) throw new IllegalStateException("Local PostgreSQL preparation failed");
     } catch (Exception e) {
       throw new IllegalStateException("Integration tests require Node and local Docker", e);
@@ -4289,4 +4290,52 @@ class BusinessApiTest {
       p6Clear(CLIENT);
     }
   }
+  @Test void cancellationFactsAreOptionalImmutableParticipantPrivateAndProspective() throws Exception {
+    String id=newBooking(),talent=talentFor(id),path="/api/v1/bookings/"+id;
+    call("POST",path+"/cancel",OUTSIDER,"{\"code\":\"CLIENT_REQUEST\"}").andExpect(status().isNotFound());
+    call("POST",path+"/cancel",CLIENT,"{\"code\":\"UNAPPROVED_REASON\"}").andExpect(status().isBadRequest());
+    call("POST",path+"/cancel",CLIENT,json.writeValueAsString(Map.of("code","SAFETY_CONCERN","explanation","x".repeat(501)))).andExpect(status().isBadRequest());
+    call("GET",path,CLIENT,null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("requested"));
+    call("POST",path+"/cancel",CLIENT,"{\"code\":\"SCHEDULE_CONFLICT\",\"explanation\":\"Private schedule details\"}").andExpect(status().isOk());
+    call("POST",path+"/cancel",CLIENT,"{\"code\":\"OTHER\",\"explanation\":\"Do not replace original\"}").andExpect(status().isOk());
+    call("GET",path+"/lifecycle",talent,null).andExpect(status().isOk()).andExpect(jsonPath("$.cancellation[0].code").value("SCHEDULE_CONFLICT")).andExpect(jsonPath("$.cancellation[0].explanation").value("Private schedule details")).andExpect(jsonPath("$.transitions.length()").value(2)).andExpect(jsonPath("$.facts[0].accepted_at").isEmpty()).andExpect(jsonPath("$.facts[0].cancelled_at").isNotEmpty());
+    call("GET",path+"/lifecycle",OUTSIDER,null).andExpect(status().isNotFound());
+    String legacy=newBooking();call("POST","/api/v1/bookings/"+legacy+"/cancel",CLIENT,null).andExpect(status().isOk());
+    call("GET","/api/v1/bookings/"+legacy+"/lifecycle",CLIENT,null).andExpect(status().isOk()).andExpect(jsonPath("$.cancellation[0].code").value("NOT_SPECIFIED")).andExpect(jsonPath("$.cancellation[0].explanation").isEmpty());
+  }
+
+  @Autowired com.castly.subscription.BillingProcessing billingProcessing;
+  String billingHash(String value){return com.castly.subscription.GooglePlayService.hash(value);}
+  Map<String,Object> billingState(UUID actor,String key){return data.as(actor,db->{db.sql("select set_config('castly.billing.source','google',true)").query().singleRow();return com.castly.api.ActorDatabase.one(db.sql("select state,attempts,outcome_code from billing_private.processing where request_key=:key").param("key",key));});}
+  @Test void billingProcessingIsDurableIdempotentAndCannotBeReadOrForgedByOrdinaryCallers() throws Exception {
+    UUID actor=UUID.randomUUID();ownerFixture("insert into auth.users(id) values('"+actor+"');");
+    String key=billingHash(UUID.randomUUID().toString()),ref=billingHash("synthetic provider reference");
+    var result=billingProcessing.execute(actor,"VERIFY",key,ref,ref,db->Map.of("verified",true));assertEquals(true,result.get("verified"));
+    assertEquals("SUCCEEDED",billingState(actor,key).get("state"));
+    var work=new java.util.concurrent.atomic.AtomicInteger();assertNull(billingProcessing.execute(actor,"VERIFY",key,ref,ref,db->{work.incrementAndGet();return true;}));assertEquals(0,work.get());
+    assertEquals(1,((Number)billingState(actor,key).get("attempts")).intValue());
+    assertEquals(0L,data.as(actor,db->db.sql("select count(*) from billing_private.processing").query(Long.class).single()).longValue());
+    assertThrows(org.springframework.dao.DataAccessException.class,()->data.as(actor,db->{db.sql("insert into billing_private.processing(id,attempt_id,request_key,kind,subject_user,provider_ref,payload_digest) values(gen_random_uuid(),gen_random_uuid(),:key,'VERIFY',:actor,:ref,:ref)").param("key",billingHash("forged")).param("actor",actor).param("ref",ref).update();return null;}));
+    assertThrows(org.springframework.web.server.ResponseStatusException.class,()->billingProcessing.execute(actor,"VERIFY",key,ref,billingHash("changed"),db->true));
+    assertThrows(org.springframework.dao.DataAccessException.class,()->data.as(actor,db->{db.sql("delete from billing_private.processing_events").update();return null;}));
+  }
+  @Test void billingProcessingRollsBackBusinessWritesAndRetriesWithoutLosingFailureHistory() throws Exception {
+    UUID actor=UUID.randomUUID();ownerFixture("insert into auth.users(id,raw_user_meta_data) values('"+actor+"','{\"display_name\":\"Synthetic unchanged\"}');");
+    String key=billingHash(UUID.randomUUID().toString()),ref=billingHash("synthetic retry reference");
+    assertThrows(org.springframework.web.server.ResponseStatusException.class,()->billingProcessing.execute(actor,"VERIFY",key,ref,ref,db->{db.sql("update public.users set display_name='Must rollback' where id=:id").param("id",actor).update();throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,"Synthetic provider timeout");}));
+    assertEquals("RETRYABLE_FAILURE",billingState(actor,key).get("state"));assertEquals("Synthetic unchanged",data.as(actor,db->db.sql("select display_name from public.users where id=:id").param("id",actor).query(String.class).single()));
+    assertEquals("done",billingProcessing.execute(actor,"VERIFY",key,ref,ref,db->"done"));
+    assertEquals("SUCCEEDED",billingState(actor,key).get("state"));assertEquals(2,((Number)billingState(actor,key).get("attempts")).intValue());
+    Long failures=data.as(actor,db->{db.sql("select set_config('castly.billing.source','google',true)").query().singleRow();return db.sql("select count(*) from billing_private.processing_events e join billing_private.processing p on p.id=e.operation_id where p.request_key=:key and e.event='RETRYABLE_FAILURE'").param("key",key).query(Long.class).single();});assertEquals(1L,failures);
+  }
+  @Test void concurrentBillingDuplicateCannotExecuteBusinessWorkTwice() throws Exception {
+    UUID actor=UUID.randomUUID();ownerFixture("insert into auth.users(id) values('"+actor+"');");
+    String key=billingHash(UUID.randomUUID().toString()),ref=billingHash("synthetic concurrent reference");
+    var entered=new java.util.concurrent.CountDownLatch(1);var release=new java.util.concurrent.CountDownLatch(1);var pool=java.util.concurrent.Executors.newSingleThreadExecutor();
+    var first=pool.submit(()->billingProcessing.execute(actor,"RTDN",key,ref,ref,db->{entered.countDown();try{if(!release.await(10,java.util.concurrent.TimeUnit.SECONDS))throw new IllegalStateException("Fixture release timeout");}catch(InterruptedException e){Thread.currentThread().interrupt();throw new IllegalStateException(e);}return true;}));
+    try{assertTrue(entered.await(5,java.util.concurrent.TimeUnit.SECONDS));var error=assertThrows(org.springframework.web.server.ResponseStatusException.class,()->billingProcessing.execute(actor,"RTDN",key,ref,ref,db->{fail("Concurrent duplicate entered business transaction");return true;}));assertEquals(503,error.getStatusCode().value());}
+    finally{release.countDown();assertEquals(true,first.get(10,java.util.concurrent.TimeUnit.SECONDS));pool.shutdownNow();}
+    assertEquals("SUCCEEDED",billingState(actor,key).get("state"));assertEquals(1,((Number)billingState(actor,key).get("attempts")).intValue());
+  }
+
 }

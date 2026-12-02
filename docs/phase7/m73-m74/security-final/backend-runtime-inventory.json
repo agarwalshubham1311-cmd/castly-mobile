@@ -1,0 +1,361 @@
+{
+  "spring_boot": "3.5.16",
+  "inventory": [
+    {
+      "jar": "spring-boot-3.5.16.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-boot-autoconfigure-3.5.16.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "logback-classic-1.5.34.jar",
+      "maven_coordinates": [
+        {
+          "artifactId": "logback-classic",
+          "groupId": "ch.qos.logback",
+          "version": "1.5.34"
+        }
+      ]
+    },
+    {
+      "jar": "logback-core-1.5.34.jar",
+      "maven_coordinates": [
+        {
+          "artifactId": "logback-core",
+          "groupId": "ch.qos.logback",
+          "version": "1.5.34"
+        }
+      ]
+    },
+    {
+      "jar": "log4j-to-slf4j-2.24.3.jar",
+      "maven_coordinates": [
+        {
+          "artifactId": "log4j-to-slf4j",
+          "groupId": "org.apache.logging.log4j",
+          "version": "2.24.3"
+        }
+      ]
+    },
+    {
+      "jar": "log4j-api-2.24.3.jar",
+      "maven_coordinates": [
+        {
+          "artifactId": "log4j-api",
+          "groupId": "org.apache.logging.log4j",
+          "version": "2.24.3"
+        }
+      ]
+    },
+    {
+      "jar": "jul-to-slf4j-2.0.18.jar",
+      "maven_coordinates": [
+        {
+          "artifactId": "jul-to-slf4j",
+          "groupId": "org.slf4j",
+          "version": "2.0.18"
+        }
+      ]
+    },
+    {
+      "jar": "jakarta.annotation-api-2.1.1.jar",
+      "maven_coordinates": [
+        {
+          "artifactId": "jakarta.annotation-api",
+          "groupId": "jakarta.annotation",
+          "version": "2.1.1"
+        }
+      ]
+    },
+    {
+      "jar": "snakeyaml-2.4.jar",
+      "maven_coordinates": [
+        {
+          "groupId": "org.yaml",
+          "artifactId": "snakeyaml",
+          "version": "2.4"
+        }
+      ]
+    },
+    {
+      "jar": "jackson-databind-2.21.4.jar",
+      "maven_coordinates": [
+        {
+          "artifactId": "jackson-databind",
+          "groupId": "com.fasterxml.jackson.core",
+          "version": "2.21.4"
+        }
+      ]
+    },
+    {
+      "jar": "jackson-annotations-2.21.jar",
+      "maven_coordinates": [
+        {
+          "artifactId": "jackson-annotations",
+          "groupId": "com.fasterxml.jackson.core",
+          "version": "2.21"
+        }
+      ]
+    },
+    {
+      "jar": "jackson-core-2.21.4.jar",
+      "maven_coordinates": [
+        {
+          "artifactId": "jackson-core",
+          "groupId": "com.fasterxml.jackson.core",
+          "version": "2.21.4"
+        }
+      ]
+    },
+    {
+      "jar": "jackson-datatype-jdk8-2.21.4.jar",
+      "maven_coordinates": [
+        {
+          "version": "2.21.4",
+          "groupId": "com.fasterxml.jackson.datatype",
+          "artifactId": "jackson-datatype-jdk8"
+        }
+      ]
+    },
+    {
+      "jar": "jackson-datatype-jsr310-2.21.4.jar",
+      "maven_coordinates": [
+        {
+          "version": "2.21.4",
+          "groupId": "com.fasterxml.jackson.datatype",
+          "artifactId": "jackson-datatype-jsr310"
+        }
+      ]
+    },
+    {
+      "jar": "jackson-module-parameter-names-2.21.4.jar",
+      "maven_coordinates": [
+        {
+          "version": "2.21.4",
+          "groupId": "com.fasterxml.jackson.module",
+          "artifactId": "jackson-module-parameter-names"
+        }
+      ]
+    },
+    {
+      "jar": "tomcat-embed-core-10.1.55.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "tomcat-embed-websocket-10.1.55.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-web-6.2.19.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-beans-6.2.19.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-webmvc-6.2.19.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-context-6.2.19.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-expression-6.2.19.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-aop-6.2.19.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-security-config-6.5.11.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-security-web-6.5.11.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-security-core-6.5.11.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-security-crypto-6.5.11.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-security-oauth2-resource-server-6.5.11.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-security-oauth2-core-6.5.11.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-security-oauth2-jose-6.5.11.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "nimbus-jose-jwt-9.37.4.jar",
+      "maven_coordinates": [
+        {
+          "groupId": "com.nimbusds",
+          "artifactId": "nimbus-jose-jwt",
+          "version": "9.37.4"
+        },
+        {
+          "artifactId": "gson",
+          "groupId": "com.google.code.gson",
+          "version": "2.13.1"
+        }
+      ]
+    },
+    {
+      "jar": "jcip-annotations-1.0-1.jar",
+      "maven_coordinates": [
+        {
+          "version": "1.0-1",
+          "groupId": "com.github.stephenc.jcip",
+          "artifactId": "jcip-annotations"
+        }
+      ]
+    },
+    {
+      "jar": "HikariCP-6.3.3.jar",
+      "maven_coordinates": [
+        {
+          "groupId": "com.zaxxer",
+          "artifactId": "HikariCP",
+          "version": "6.3.3"
+        }
+      ]
+    },
+    {
+      "jar": "slf4j-api-2.0.18.jar",
+      "maven_coordinates": [
+        {
+          "artifactId": "slf4j-api",
+          "groupId": "org.slf4j",
+          "version": "2.0.18"
+        }
+      ]
+    },
+    {
+      "jar": "spring-jdbc-6.2.19.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-tx-6.2.19.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "postgresql-42.7.11.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "tomcat-embed-el-10.1.55.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "hibernate-validator-8.0.3.Final.jar",
+      "maven_coordinates": [
+        {
+          "groupId": "org.hibernate.validator",
+          "artifactId": "hibernate-validator",
+          "version": "8.0.3.Final"
+        }
+      ]
+    },
+    {
+      "jar": "jakarta.validation-api-3.0.2.jar",
+      "maven_coordinates": [
+        {
+          "groupId": "jakarta.validation",
+          "artifactId": "jakarta.validation-api",
+          "version": "3.0.2"
+        }
+      ]
+    },
+    {
+      "jar": "jboss-logging-3.6.3.Final.jar",
+      "maven_coordinates": [
+        {
+          "artifactId": "jboss-logging",
+          "groupId": "org.jboss.logging",
+          "version": "3.6.3.Final"
+        }
+      ]
+    },
+    {
+      "jar": "classmate-1.7.3.jar",
+      "maven_coordinates": [
+        {
+          "version": "1.7.3",
+          "groupId": "com.fasterxml",
+          "artifactId": "classmate"
+        }
+      ]
+    },
+    {
+      "jar": "spring-boot-actuator-autoconfigure-3.5.16.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-boot-actuator-3.5.16.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "micrometer-observation-1.15.12.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "micrometer-commons-1.15.12.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "micrometer-jakarta9-1.15.12.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "micrometer-core-1.15.12.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "HdrHistogram-2.2.2.jar",
+      "maven_coordinates": [
+        {
+          "artifactId": "HdrHistogram",
+          "groupId": "org.hdrhistogram",
+          "version": "2.2.2"
+        }
+      ]
+    },
+    {
+      "jar": "LatencyUtils-2.0.3.jar",
+      "maven_coordinates": [
+        {
+          "version": "2.0.3",
+          "groupId": "org.latencyutils",
+          "artifactId": "LatencyUtils"
+        }
+      ]
+    },
+    {
+      "jar": "spring-core-6.2.19.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-jcl-6.2.19.jar",
+      "maven_coordinates": []
+    },
+    {
+      "jar": "spring-boot-jarmode-tools-3.5.16.jar",
+      "maven_coordinates": []
+    }
+  ],
+  "advisory_lookup": "OSV API, GitHub advisory API and official OSV Maven mirror each blocked by environment proxy HTTP403. No claim of complete SCA or zero backend vulnerabilities."
+}

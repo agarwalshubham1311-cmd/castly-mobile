@@ -203,6 +203,7 @@ export function LiveBookingDetail() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [decision, setDecision] = useState<Decision | null>(null);
+  const [cancellation, setCancellation] = useState({ code: 'NOT_SPECIFIED', explanation: '' });
   const booking = !state.loading && !state.error ? state.data : null;
   const talent = booking?.talent_id === auth.session?.user.id;
   const client = booking?.client_id === auth.session?.user.id;
@@ -210,7 +211,7 @@ export function LiveBookingDetail() {
     setBusy(true);
     setError('');
     try {
-      await services!.activity.transition(id, decision, auth.session!.user.id);
+      await services!.activity.transition(id, decision, auth.session!.user.id, decision === 'cancel' ? cancellation : undefined);
       setDecision(null);
       state.refresh();
     } catch (e) {
@@ -237,6 +238,7 @@ export function LiveBookingDetail() {
     <Screen title="Booking details">
       <DecisionDialog
         decision={decision}
+        cancellation={{ ...cancellation, onChange: (code, explanation) => setCancellation({ code, explanation }) }}
         busy={busy}
         disabled={!booking || !!state.error || state.loading}
         error={error}

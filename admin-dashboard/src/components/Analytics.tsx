@@ -1,7 +1,12 @@
 'use client';
 import { useState } from 'react';
 import { api } from '@/lib/client';
-import { utcRange, type AnalyticsReport, type MetricCell } from '@/lib/operations';
+import {
+  utcRange,
+  type AnalyticsReport,
+  type MetricCell,
+  type RequestCohort,
+} from '@/lib/operations';
 import { useAdmin } from './AdminShell';
 import { useResource } from './UserManagement';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -94,7 +99,7 @@ export function AnalyticsDashboard({
       ) : (
         <>
           <form
-            className="card"
+            className="card ops-prose"
             onSubmit={(e) => {
               e.preventDefault();
               setApplied(range);
@@ -169,7 +174,7 @@ export function AnalyticsDashboard({
           {result.data && (
             <>
               {(report === 'executive' || report === 'growth') && (
-                <section className="card">
+                <section className="card ops-prose">
                   <h2>Current lifetime inventory</h2>
                   <p>{result.data.inventory_scope}</p>
                   <div className="ops-grid">
@@ -185,7 +190,7 @@ export function AnalyticsDashboard({
                   </div>
                 </section>
               )}
-              <section className="card">
+              <section className="card ops-prose">
                 <h2>Definitions and freshness</h2>
                 <p>{result.data.semantics}</p>
                 <p>{result.data.provenance}</p>
@@ -198,7 +203,7 @@ export function AnalyticsDashboard({
                   never plotted or exported.
                 </p>
               </section>
-              <section className="card">
+              <section className="card ops-prose">
                 <h2>Current-state distribution</h2>
                 <p>
                   First 30 unsuppressed cells; the complete filtered data is in the table below.
@@ -246,11 +251,141 @@ export function AnalyticsDashboard({
                   label="Selected period"
                 />
               </section>
-              <section className="card">
+              {result.data.registration_retention && (
+                <section className="card ops-prose">
+                  <h2>Registration retention and activation</h2>
+                  <p>{result.data.registration_retention.scope}</p>
+                  <p>{result.data.registration_retention.provenance}</p>
+                  <p>
+                    {result.data.registration_retention.status} ·{' '}
+                    {result.data.registration_retention.reason}
+                  </p>
+                  {result.data.registration_retention.series.length > 0 && (
+                    <div
+                      className="table-scroll"
+                      role="region"
+                      aria-label="Registration retention cohorts"
+                      tabIndex={0}
+                    >
+                      <table className="ops-table">
+                        <caption>
+                          Consented registration cohorts; maturity and minimum-cell suppression
+                          apply separately to every metric. Scroll horizontally on small screens.
+                        </caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Registration UTC day</th>
+                            <th scope="col">Metric</th>
+                            <th scope="col">Value</th>
+                            <th scope="col">Availability and definition</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {result.data.registration_retention.series.flatMap((point) =>
+                            Object.entries(point.metrics).map(([key, metric]) => (
+                              <tr key={point.day + key}>
+                                <th scope="row">{point.day}</th>
+                                <td>{key.replaceAll('_', ' ')}</td>
+                                <td>{metric.value ?? '—'}</td>
+                                <td>
+                                  {metric.status} · {metric.reason ?? metric.definition}
+                                </td>
+                              </tr>
+                            )),
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+              )}
+              {result.data.engagement_windows && (
+                <section className="card ops-prose">
+                  <h2>Distinct engagement windows</h2>
+                  <p>{result.data.engagement_windows.scope}</p>
+                  <p>{result.data.engagement_windows.provenance}</p>
+                  <p>
+                    Seven-day and thirty-day windows end on each displayed UTC day. Returning means
+                    at least two different qualifying days within that window. Partial history is
+                    labelled; small counts and complements remain suppressed.
+                  </p>
+                  <div
+                    className="table-scroll"
+                    role="region"
+                    aria-label="Distinct engagement windows"
+                    tabIndex={0}
+                  >
+                    <table className="ops-table">
+                      <caption>
+                        Exact distinct activity and engagement frequency; scroll horizontally on
+                        small screens.
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">UTC day</th>
+                          <th scope="col">Metric</th>
+                          <th scope="col">Value</th>
+                          <th scope="col">Availability</th>
+                          <th scope="col">Definition</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {result.data.engagement_windows.series.flatMap((point) =>
+                          Object.entries(point.metrics).map(([key, metric]) => (
+                            <tr key={point.day + key}>
+                              <th scope="row">{point.day}</th>
+                              <td>{key.replaceAll('_', ' ')}</td>
+                              <td>{metric.value ?? '—'}</td>
+                              <td>
+                                {metric.status}
+                                {metric.reason ? ` · ${metric.reason}` : ''}
+                              </td>
+                              <td>{metric.definition}</td>
+                            </tr>
+                          )),
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              )}
+              {result.data.request_cohort && (
+                <BookingCohort
+                  report={result.data.request_cohort}
+                  label="Selected request cohort"
+                />
+              )}
+              {result.data.previous_request_cohort && (
+                <BookingCohort
+                  report={result.data.previous_request_cohort}
+                  label="Previous request cohort"
+                />
+              )}
+              <section className="card ops-prose">
                 <h2>Previous period</h2>
                 <MetricTable cells={result.data.previous_cells} label="Previous period" />
               </section>
-              <section className="card">
+              {result.data.financial_contract && (
+                <section className="card ops-prose">
+                  <h2>Verified financial calculation contract</h2>
+                  <dl>
+                    {Object.entries(result.data.financial_contract).map(([name, description]) => (
+                      <div key={name}>
+                        <dt>{name.replaceAll('_', ' ')}</dt>
+                        <dd>{description}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p>
+                    MRR is verified active monthly recurring pretax contract value; annual plans
+                    normalize over 12 months. ARR is unrounded MRR × 12. Recurring ARPPU divides MRR
+                    by distinct verified recurring payer accounts. Net sales are verified pretax
+                    sales minus verified pretax refunds. Fees and settlement require separate source
+                    facts. Synthetic formula tests do not supply actual financial data.
+                  </p>
+                </section>
+              )}
+              <section className="card ops-prose">
                 <h2>Unavailable metrics</h2>
                 <ul className="ops-prose">
                   {result.data.unavailable.map((v) => (
@@ -264,7 +399,7 @@ export function AnalyticsDashboard({
                 </p>
               </section>
               {me.modules?.exports && me.permissions?.includes('reports.export') && (
-                <section className="card">
+                <section className="card ops-prose">
                   <h2>Minimized report</h2>
                   <p>
                     CSV contains only the same suppressed aggregate cells; at most 1,000 rows.
@@ -322,7 +457,7 @@ export function Reports() {
         </p>
       )}
       {result.data && (
-        <section className="card">
+        <section className="card ops-prose">
           <div className="table-scroll">
             <table className="ops-table">
               <caption>Your aggregate exports</caption>
@@ -352,5 +487,101 @@ export function Reports() {
         </section>
       )}
     </>
+  );
+}
+
+function BookingCohort({ report, label }: { report: RequestCohort; label: string }) {
+  return (
+    <section className="card ops-prose">
+      <h2>{label}</h2>
+      <p>{report.provenance}</p>
+      <p>
+        Status: {report.status}
+        {report.reason ? ` · ${report.reason}` : ''}
+      </p>
+      {report.observation && (
+        <p>
+          {report.observation.request_collection_window_closed
+            ? 'Request collection window closed'
+            : 'Current request collection window still open'}{' '}
+          · {report.observation.outcomes}. {report.observation.definition}
+        </p>
+      )}
+      <div className="ops-grid">
+        {Object.entries(report.metrics).map(([name, metric]) => (
+          <div className="card ops-prose" key={name}>
+            <h3>{name.replaceAll('_', ' ')}</h3>
+            <strong>
+              {metric.value === null
+                ? metric.status
+                : `${metric.value}${name.endsWith('_rate') ? '%' : ''}`}
+            </strong>
+            <p>{metric.definition}</p>
+            {metric.reason && <p>{metric.reason}</p>}
+          </div>
+        ))}
+      </div>
+      {!!report.dimensions.length && (
+        <>
+          <h3>Request-cohort category and public-region performance</h3>
+          <p>{report.dimension_scope}</p>
+          <div className="table-scroll">
+            <table className="ops-table">
+              <caption>
+                Suppressed source cohorts; project addresses and personal identifiers excluded
+              </caption>
+              <thead>
+                <tr>
+                  <th>Dimension</th>
+                  <th>Public label</th>
+                  <th>Requests</th>
+                  <th>Known accepted</th>
+                  <th>Completed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.dimensions.map((row) => (
+                  <tr key={`${row.dimension}/${row.label}`}>
+                    <td>{row.dimension.replaceAll('_', ' ')}</td>
+                    <td>{row.label}</td>
+                    {[row.requests, row.accepted, row.completed].map((metric, i) => (
+                      <td key={i}>{metric.value === null ? metric.status : metric.value}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      {!!report.talent_frequency?.length && (
+        <>
+          <h3>Talent request frequency</h3>
+          <p>
+            Distinct talent grouped by requests received in this cohort; minimum five talent per
+            displayed band. No individual talent performance is returned.
+          </p>
+          <div className="table-scroll">
+            <table>
+              <caption>Aggregate request frequency distribution</caption>
+              <thead>
+                <tr>
+                  <th>Requests per talent</th>
+                  <th>Talent accounts</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.talent_frequency.map((row) => (
+                  <tr key={row.band}>
+                    <td>{row.band}</td>
+                    <td>{row.talent_count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
   );
 }

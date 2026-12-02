@@ -30,6 +30,8 @@ import org.springframework.test.web.servlet.*;
       "castly.admin.enabled=true",
       "castly.admin.users-enabled=true",
       "castly.admin.operations-enabled=true",
+      "castly.billing.operations-enabled=true",
+      "castly.support.enabled=true",
       "castly.admin.analytics-enabled=true",
       "castly.admin.exports-enabled=true",
       "castly.admin.enforcement-enabled=true",
@@ -79,7 +81,7 @@ class AdminApiTest {
         "castly.jwt.issuer",
         () -> "http://127.0.0.1:" + storageFixture.getAddress().getPort() + "/auth/v1");
     registry.add("castly.jwt.public-key", () -> "sb_publishable_local_fixture");
-    if (new ProcessBuilder("node", "scripts/prepare-test-db.cjs").inheritIO().start().waitFor()
+    if (com.castly.testutil.TestProcesses.run(new ProcessBuilder("node", "scripts/prepare-test-db.cjs"))
         != 0) throw new IllegalStateException("Disposable DB preparation failed");
   }
 
@@ -1922,6 +1924,411 @@ class AdminApiTest {
     assertFalse(allowed.toString().contains("Synthetic private statement"));
     var hidden=object(call("GET","/operations/directory/booking/"+booking,33,supportSession,null).andExpect(status().isOk()));
     assertEquals(List.of(),hidden.get("related_disputes"));
+  }
+
+  @BeforeEach void resetSupportFixtureQuotas() throws Exception {
+    // Test-only isolation: each synthetic test starts a fresh quota window; production limits stay intact.
+    owner("delete from trust_private.rate_limits where operation like 'support.%';");
+  }
+  ResultActions ownerSupport(String method,String path,int user,String body) throws Exception {
+    var r=request(org.springframework.http.HttpMethod.valueOf(method),"/api/v1/support"+path).with(jwt().jwt(j->j.subject(u(user))));
+    if(body!=null)r.contentType("application/json").content(body);return mvc.perform(r);
+  }
+  String assignedSupport(String session) throws Exception {
+    String id=m73Case(session);
+    call("PATCH","/operations/cases/"+id,31,session,json.writeValueAsString(Map.of("version",1,"status","ASSIGNED","assigned_to",u(33),"priority","NORMAL"))).andExpect(status().isOk());return id;
+  }
+  @Test void supportConversationUsesDedicatedParticipantsAndNeverExposesInternalNotes() throws Exception {
+    String manager=login(31),support=login(33),id=assignedSupport(manager);
+    String note=json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"note","Confidential evidence analysis, never participant-visible"));
+    call("POST","/operations/cases/"+id+"/notes",31,manager,note).andExpect(status().isOk());
+    String reply=json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"body","A genuine human support response for the owner","information_request",true));
+    call("POST","/operations/cases/"+id+"/messages",33,support,reply).andExpect(status().isOk());
+    call("GET","/operations/cases/"+id+"/messages",31,manager,null).andExpect(status().isForbidden());
+    call("POST","/operations/cases/"+id+"/messages",33,support,reply,"aal2",400).andExpect(status().isForbidden());
+    ownerSupport("GET","/cases/"+id+"/messages",1,null).andExpect(status().isNotFound());
+    String history=ownerSupport("GET","/cases/"+id+"/messages",2,null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    assertTrue(history.contains("A genuine human support response"));assertFalse(history.contains("Confidential evidence analysis"));assertFalse(history.contains("sender_id"));
+    call("GET","/operations/cases/"+id,31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.notes[0].note").value("Confidential evidence analysis, never participant-visible"));
+    call("GET","/operations/cases/"+id+"/sla",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.first_response_at").isNotEmpty());
+    ownerSupport("GET","/cases",2,null).andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.id=='"+id+"')].unread").value(org.hamcrest.Matchers.hasItem(true)));
+    ownerSupport("POST","/cases/"+id+"/read",2,null).andExpect(status().isOk());
+    owner("do $$begin if exists(select 1 from admin_private.case_notes where case_id='"+id+"' and note like '%Confidential evidence%') then raise exception 'Sensitive payload persisted in metadata';end if;end$$;");
+  }
+  @Test void supportConcurrentReplyRetriesCreateOneBodyAndNotification() throws Exception {
+    String manager=login(31),support=login(33),id=assignedSupport(manager);
+    String reply=json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"body","Same intentional reply after a lost response","information_request",false));
+    var start=new CountDownLatch(1);var pool=Executors.newFixedThreadPool(2);
+    try {
+      var a=pool.submit(()->{start.await();return object(call("POST","/operations/cases/"+id+"/messages",33,support,reply).andExpect(status().isOk())).get("id");});
+      var b=pool.submit(()->{start.await();return object(call("POST","/operations/cases/"+id+"/messages",33,support,reply).andExpect(status().isOk())).get("id");});
+      start.countDown();assertEquals(a.get(15,TimeUnit.SECONDS),b.get(15,TimeUnit.SECONDS));
+    }finally{pool.shutdownNow();}
+    call("POST","/operations/cases/"+id+"/messages",33,support,reply.replace("Same intentional","Different intentional")).andExpect(status().isConflict());
+    owner("do $$begin if (select count(*) from support_private.messages where case_id='"+id+"')<>1 or (select count(*) from support_private.alerts where case_id='"+id+"')<>1 then raise exception 'Duplicate support artifacts';end if;end$$;");
+  }
+  @Test void supportSlaRequiresARealInformationRequestAndOwnerResponseResumesIt() throws Exception {
+    String manager=login(31),support=login(33),id=assignedSupport(manager);
+    call("PATCH","/operations/cases/"+id,31,manager,json.writeValueAsString(Map.of("version",2,"status","IN_PROGRESS","assigned_to",u(33),"priority","URGENT"))).andExpect(status().isOk());
+    String waiting=json.writeValueAsString(Map.of("version",3,"status","WAITING_FOR_USER","assigned_to",u(33),"priority","URGENT"));
+    call("PATCH","/operations/cases/"+id,31,manager,waiting).andExpect(status().isConflict());
+    call("POST","/operations/cases/"+id+"/messages",33,support,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"body","Please provide the requested information","information_request",true))).andExpect(status().isOk());
+    call("PATCH","/operations/cases/"+id,31,manager,waiting).andExpect(status().isOk());
+    call("GET","/operations/cases/"+id+"/sla",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.paused_at").isNotEmpty()).andExpect(jsonPath("$.critical_monitoring").value(true));
+    ownerSupport("POST","/cases/"+id+"/messages",2,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"body","Here is the requested information"))).andExpect(status().isOk());
+    call("GET","/operations/cases/"+id+"/sla",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.paused_at").isEmpty()).andExpect(jsonPath("$.paused_seconds").isNumber());
+  }
+  @Test void supportStaffGrantAndRevocationCannotExpandTrustRostersOrTransferOwnerHistory() throws Exception {
+    String manager=login(31),id=assignedSupport(manager);
+    call("POST","/operations/cases/"+id+"/staff",31,manager,json.writeValueAsString(Map.of("staff_id",u(31),"revoke",false,"request_key",UUID.randomUUID()))).andExpect(status().isOk());
+    call("GET","/operations/cases/"+id+"/messages",31,manager,null).andExpect(status().isOk());
+    call("POST","/operations/cases/"+id+"/staff",31,manager,json.writeValueAsString(Map.of("staff_id",u(31),"revoke",true,"request_key",UUID.randomUUID()))).andExpect(status().isOk());
+    call("GET","/operations/cases/"+id+"/messages",31,manager,null).andExpect(status().isForbidden());
+    call("POST","/operations/cases/"+id+"/owner",31,manager,json.writeValueAsString(Map.of("owner_id",u(1),"request_key",UUID.randomUUID()))).andExpect(status().isConflict());
+    call("POST","/operations/cases/"+id+"/staff",31,manager,json.writeValueAsString(Map.of("staff_id",u(34),"revoke",false,"request_key",UUID.randomUUID()))).andExpect(status().isForbidden());
+  }
+
+  String closeSupport(String session,String id) throws Exception {
+    int version=2;
+    for(String state:List.of("IN_PROGRESS","RESOLVED","CLOSED")) {
+      call("PATCH","/operations/cases/"+id,31,session,json.writeValueAsString(Map.of("version",version++,"status",state,"assigned_to",u(33),"priority","NORMAL"))).andExpect(status().isOk());
+    }
+    return id;
+  }
+  com.zaxxer.hikari.HikariDataSource retentionPool() throws Exception {
+    owner("alter role castly_retention_worker login password 'retention-synthetic-only'; update support_private.retention_progress set after_case='00000000-0000-0000-0000-000000000000';");
+    var source=new com.zaxxer.hikari.HikariDataSource();source.setJdbcUrl("jdbc:postgresql://127.0.0.1:55432/castly_spring_test");source.setUsername("castly_retention_worker");source.setPassword("retention-synthetic-only");source.setMaximumPoolSize(2);return source;
+  }
+  @Test void retentionHonorsIndependentHoldsPrivacyApprovalBoundsDryRunAndRetry() throws Exception {
+    String manager=login(31),support=login(33),reviewer=login(36),id=assignedSupport(manager);
+    call("POST","/operations/cases/"+id+"/messages",33,support,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"body","Synthetic participant data selected for erasure","information_request",false))).andExpect(status().isOk());
+    call("POST","/operations/cases/"+id+"/notes",31,manager,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"note","Synthetic confidential case analysis"))).andExpect(status().isOk());
+    String request=object(ownerSupport("POST","/cases/"+id+"/privacy",2,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"kind","REDACT_CASE_CONTENT"))).andExpect(status().isOk())).get("id").toString();
+    call("POST","/operations/privacy/requests/"+request+"/decision",31,manager,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"approved",true,"code","APPROVED_CONTENT_ERASURE"))).andExpect(status().isOk());
+    closeSupport(manager,id);
+    String hold=object(call("POST","/operations/privacy/cases/"+id+"/holds",31,manager,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"reason","Synthetic independent legal hold"))).andExpect(status().isOk())).get("id").toString();
+    call("POST","/operations/privacy/holds/"+hold+"/release",31,manager,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"reason","Creator must not release this hold"))).andExpect(status().isForbidden());
+    try(var source=retentionPool();var worker=new com.castly.support.RetentionWorker(source)) {
+      var held=worker.batch(UUID.randomUUID(),100,100,false);assertEquals(0,((Number)held.get("redacted_messages")).intValue());
+      call("POST","/operations/privacy/holds/"+hold+"/release",36,reviewer,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"reason","Independent synthetic release approved"))).andExpect(status().isOk());
+      var dry=worker.batch(UUID.randomUUID(),100,1,true);assertEquals(0,((Number)dry.get("redacted_messages")).intValue());
+      ownerSupport("GET","/cases/"+id+"/messages",2,null).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].redacted").value(false));
+      UUID key=UUID.randomUUID();
+      // A cursor can reach the end after observing a held case; the following bounded cycle restarts it.
+      Map<String,Object> result=worker.batch(key,100,1,false);
+      if(((Number)result.get("redacted_messages")).intValue()==0){key=UUID.randomUUID();result=worker.batch(key,100,1,false);}
+      assertEquals(1,((Number)result.get("redacted_messages")).intValue());
+      assertEquals(result,worker.batch(key,100,1,false));
+      assertThrows(IllegalArgumentException.class,()->worker.batch(UUID.randomUUID(),101,1,false));
+      worker.batch(UUID.randomUUID(),100,1,false);
+      ownerSupport("GET","/cases/"+id+"/messages",2,null).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].redacted").value(true));
+      call("GET","/operations/cases/"+id,31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.notes[0].note").value("[Content redacted]"));
+      var restricted=org.springframework.jdbc.core.simple.JdbcClient.create(source);
+      assertThrows(org.springframework.dao.DataAccessException.class,()->restricted.sql("select body from support_private.message_content").query().listOfRows());
+      assertThrows(org.springframework.dao.DataAccessException.class,()->restricted.sql("delete from admin_private.audit").update());
+      assertThrows(org.springframework.dao.DataAccessException.class,()->restricted.sql("update support_private.legal_holds set reason='forged'").update());
+      owner("do $$begin if (select count(*) from support_private.messages where case_id='"+id+"')<>1 or (select count(*) from admin_private.case_notes where case_id='"+id+"')<>1 or (select count(*) from support_private.retention_events where case_id='"+id+"')<>2 then raise exception 'Retention must preserve metadata and audit each redaction';end if;end$$;");
+    }finally{owner("alter role castly_retention_worker nologin;");}
+  }
+
+  @Test void supportPolicyIsVersionedValidatedAndNeverResetsExistingClocks() throws Exception {
+    String manager=login(31),support=login(33),id=assignedSupport(manager);
+    var before=object(call("GET","/operations/cases/"+id+"/sla",31,manager,null).andExpect(status().isOk()));
+    var policy=object(call("GET","/operations/support-policy",31,manager,null).andExpect(status().isOk()));
+    var input=new LinkedHashMap<String,Object>();
+    for(String name:List.of("version","first_response_seconds","resolution_seconds","routine_days","investigation_days","evidence_days","analytics_months","export_hours","audit_years"))input.put(name,policy.get(name));
+    input.put("reason","Synthetic approved local prospective targets");input.put("first_response_seconds",List.of(3600,14400,90000,172800));
+    call("POST","/operations/support-policy",33,support,json.writeValueAsString(input)).andExpect(status().isForbidden());
+    call("POST","/operations/support-policy",31,manager,json.writeValueAsString(input),"aal2",400).andExpect(status().isForbidden());
+    call("POST","/operations/support-policy",31,manager,json.writeValueAsString(input)).andExpect(status().isOk());
+    call("POST","/operations/support-policy",31,manager,json.writeValueAsString(input)).andExpect(status().isConflict());
+    var after=object(call("GET","/operations/cases/"+id+"/sla",31,manager,null).andExpect(status().isOk()));
+    for(String name:List.of("policy_version","started_at","first_target_seconds","resolution_target_seconds","first_due_at","resolution_due_at"))assertEquals(before.get(name),after.get(name),name);
+    input.put("version",((Number)policy.get("version")).longValue()+1);input.put("first_response_seconds",policy.get("first_response_seconds"));
+    call("POST","/operations/support-policy",31,manager,json.writeValueAsString(input)).andExpect(status().isOk());
+    input.put("analytics_months",0);call("POST","/operations/support-policy",31,manager,json.writeValueAsString(input)).andExpect(status().isBadRequest());
+  }
+  @Test void supportPrivacyRetainsIndependentReviewAndRejectsUnrelatedAndStaleCallers() throws Exception {
+    String manager=login(31),support=login(33),id=assignedSupport(manager),key=UUID.randomUUID().toString();
+    String body=json.writeValueAsString(Map.of("request_key",key,"kind","ACCESS_REVIEW"));
+    ownerSupport("POST","/cases/"+id+"/privacy",1,body).andExpect(status().isNotFound());
+    String request=object(ownerSupport("POST","/cases/"+id+"/privacy",2,body).andExpect(status().isOk())).get("id").toString();
+    ownerSupport("POST","/cases/"+id+"/privacy",2,body).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(request));
+    ownerSupport("POST","/cases/"+id+"/privacy",2,body.replace("ACCESS_REVIEW","REDACT_CASE_CONTENT")).andExpect(status().isConflict());
+    String approve=json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"approved",true,"code","ACCESS_PROVIDED"));
+    call("POST","/operations/privacy/requests/"+request+"/decision",33,support,approve).andExpect(status().isForbidden());
+    call("POST","/operations/privacy/requests/"+request+"/decision",31,manager,approve,"aal2",400).andExpect(status().isForbidden());
+    call("POST","/operations/privacy/requests/"+request+"/decision",31,manager,approve.replace("ACCESS_PROVIDED","APPROVED_CONTENT_ERASURE")).andExpect(status().isConflict());
+    call("POST","/operations/privacy/requests/"+request+"/decision",31,manager,approve).andExpect(status().isOk());
+    ownerSupport("GET","/cases/"+id+"/privacy",2,null).andExpect(status().isOk()).andExpect(jsonPath("$[0].approved").value(true)).andExpect(jsonPath("$[0].completed_at").isNotEmpty());
+    ownerSupport("GET","/cases/"+id+"/privacy",1,null).andExpect(status().isNotFound());
+    call("GET","/operations/privacy/cases/"+id,33,support,null).andExpect(status().isForbidden());
+    call("GET","/operations/privacy/dry-run?limit=51",31,manager,null).andExpect(status().isBadRequest());
+    ownerSupport("POST","/cases/"+id+"/messages",2,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"body","x".repeat(17000)))).andExpect(status().isPayloadTooLarge());
+  }
+
+  String erasableSupport(String manager,String support) throws Exception {
+    String id=assignedSupport(manager);
+    call("POST","/operations/cases/"+id+"/messages",33,support,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"body","Synthetic recoverable body","information_request",false))).andExpect(status().isOk());
+    String request=object(ownerSupport("POST","/cases/"+id+"/privacy",2,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"kind","REDACT_CASE_CONTENT"))).andExpect(status().isOk())).get("id").toString();
+    call("POST","/operations/privacy/requests/"+request+"/decision",31,manager,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"approved",true,"code","APPROVED_CONTENT_ERASURE"))).andExpect(status().isOk());
+    return closeSupport(manager,id);
+  }
+  @Test void retentionFailureRollsBackContentAuditAndCursorAndSameCommandCanRecover() throws Exception {
+    String manager=login(31),support=login(33),id=erasableSupport(manager,support);UUID key=UUID.randomUUID();
+    owner("create function support_private.fixture_retention_abort() returns trigger language plpgsql security invoker as $$begin if new.case_id='"+id+"' then raise check_violation using message='Synthetic atomic rollback';end if;return new;end$$;create trigger fixture_abort before insert on support_private.retention_events for each row execute function support_private.fixture_retention_abort();");
+    try(var source=retentionPool();var worker=new com.castly.support.RetentionWorker(source)) {
+      assertThrows(org.springframework.dao.DataAccessException.class,()->worker.batch(key,100,500,false));
+      ownerSupport("GET","/cases/"+id+"/messages",2,null).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].redacted").value(false));
+      owner("do $$begin if exists(select 1 from support_private.retention_runs where id='"+key+"') or exists(select 1 from support_private.retention_events where case_id='"+id+"') or exists(select 1 from support_private.retention_progress where after_case<>'00000000-0000-0000-0000-000000000000') then raise exception 'Failed retention transaction partially committed';end if;end$$;drop trigger fixture_abort on support_private.retention_events;drop function support_private.fixture_retention_abort();");
+      var recovered=worker.batch(key,100,500,false);assertEquals("COMPLETED",recovered.get("status"));assertEquals(recovered,worker.batch(key,100,500,false));
+      ownerSupport("GET","/cases/"+id+"/messages",2,null).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].redacted").value(true));
+    }finally{owner("drop trigger if exists fixture_abort on support_private.retention_events;drop function if exists support_private.fixture_retention_abort();alter role castly_retention_worker nologin;");}
+  }
+  @Test void retentionSkipsConcurrentCaseLockAndRechecksReopeningBeforeErasure() throws Exception {
+    String manager=login(31),support=login(33),id=erasableSupport(manager,support);
+    try(var source=retentionPool();var worker=new com.castly.support.RetentionWorker(source);
+        var connection=java.sql.DriverManager.getConnection("jdbc:postgresql://127.0.0.1:55432/castly_spring_test","postgres","local-test-only")) {
+      connection.setAutoCommit(false);
+      try(var query=connection.prepareStatement("select support_private.lock_case(?::uuid)")){query.setString(1,id);query.execute();}
+      worker.batch(UUID.randomUUID(),100,500,false);
+      ownerSupport("GET","/cases/"+id+"/messages",2,null).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].redacted").value(false));
+      connection.rollback();
+      call("PATCH","/operations/cases/"+id,31,manager,json.writeValueAsString(Map.of("version",5,"status","IN_PROGRESS","assigned_to",u(33),"priority","URGENT"))).andExpect(status().isOk());
+      worker.batch(UUID.randomUUID(),100,500,false);worker.batch(UUID.randomUUID(),100,500,false);
+      ownerSupport("GET","/cases/"+id+"/messages",2,null).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].redacted").value(false));
+      call("GET","/operations/cases/"+id+"/sla",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.closed_at").isEmpty()).andExpect(jsonPath("$.critical_monitoring").value(true));
+    }finally{owner("alter role castly_retention_worker nologin;");}
+  }
+
+  String coordinationReport() throws Exception {
+    String report=UUID.randomUUID().toString();
+    owner("insert into public.talent_profiles(id,display_name,category_id,city,day_rate,bio,published) values('"+u(2)+"','Synthetic coordination subject','actors','Pune',1000,'Synthetic',true) on conflict(id) do update set published=true;");
+    owner("insert into public.safety_reports(id,reporter_id,subject_id,target_kind,target_id,category,description) values('"+report+"','"+u(1)+"','"+u(2)+"','user','"+u(2)+"','spam','Synthetic reported allegation for review coordination "+report+"');");return report;
+  }
+  String coordinationCase(String session,String report) throws Exception {
+    return object(call("POST","/operations/investigations",31,session,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"report_id",report,"priority","NORMAL"))).andExpect(status().isOk())).get("id").toString();
+  }
+  String coordinationChange(String caseId,String severity) throws Exception {
+    return json.writeValueAsString(Map.of("version",1,"assigned_to",u(31),"priority","URGENT","severity",severity,"case_id",caseId,"request_key",UUID.randomUUID(),"reason","Synthetic documented coordination reason; allegation remains unproven"));
+  }
+  @Test void reviewCoordinationRequiresOriginalRosterRecentMfaAndPrivateReasonWithoutChangingOutcomes() throws Exception {
+    String session=login(31),support=login(33),report=coordinationReport(),path="/operations/review/queue/report/"+report;
+    owner("delete from trust_private.reviewers where user_id='"+u(31)+"' and scope='moderation';");
+    call("GET",path,31,session,null).andExpect(status().isForbidden());
+    owner("insert into trust_private.reviewers(user_id,scope) values('"+u(31)+"','moderation');");
+    try {
+      String caseId=coordinationCase(session,report),body=coordinationChange(caseId,"CRITICAL");
+      call("PATCH",path,33,support,body).andExpect(status().isForbidden());
+      call("PATCH",path,31,session,body,"aal2",400).andExpect(status().isForbidden());
+      call("PATCH",path,31,session,body.replace(u(31),u(33))).andExpect(status().isForbidden());
+      call("PATCH",path,31,session,body).andExpect(status().isOk()).andExpect(jsonPath("$.severity").value("CRITICAL")).andExpect(jsonPath("$.version").value(2));
+      call("PATCH",path,31,session,body).andExpect(status().isConflict());
+      call("GET",path,31,session,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.source_status").value("OPEN")).andExpect(jsonPath("$.history.length()").value(2));
+      call("GET","/operations/review/queue/report?severity=CRITICAL&limit=50",31,session,null).andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.resource_id=='"+report+"')].severity").value(org.hamcrest.Matchers.hasItem("CRITICAL")));
+      owner("do $$begin if (select status from public.safety_reports where id='"+report+"')<>'OPEN' or (select count(*) from admin_private.case_notes where case_id='"+caseId+"')<>1 then raise exception 'Coordination changed source outcome or committed unauthorized notes';end if;end$$;delete from trust_private.reviewers where user_id='"+u(31)+"' and scope='moderation';");
+      owner("do $$begin if exists(select 1 from review_private.tasks where resource_id='"+report+"' and assigned_to is not null) then raise exception 'Revoked roster left an assignment';end if;end$$;");
+      call("GET",path,31,session,null).andExpect(status().isForbidden());
+    }finally{owner("delete from trust_private.reviewers where user_id='"+u(31)+"' and scope='moderation';");}
+  }
+  @Test void reviewCoordinationConcurrencyHasOneVersionWinnerAndOneDocumentedReason() throws Exception {
+    String session=login(31),report=coordinationReport();
+    owner("insert into trust_private.reviewers(user_id,scope) values('"+u(31)+"','moderation') on conflict do nothing;");
+    try {
+      String caseId=coordinationCase(session,report),path="/operations/review/queue/report/"+report;
+      String high=coordinationChange(caseId,"HIGH"),critical=coordinationChange(caseId,"CRITICAL");
+      var start=new CountDownLatch(1);var executor=Executors.newFixedThreadPool(2);
+      try {
+        var a=executor.submit(()->{start.await();return call("PATCH",path,31,session,high).andReturn().getResponse().getStatus();});
+        var b=executor.submit(()->{start.await();return call("PATCH",path,31,session,critical).andReturn().getResponse().getStatus();});
+        start.countDown();var statuses=new ArrayList<>(List.of(a.get(15,TimeUnit.SECONDS),b.get(15,TimeUnit.SECONDS)));Collections.sort(statuses);assertEquals(List.of(200,409),statuses);
+      }finally{executor.shutdownNow();}
+      owner("do $$begin if (select count(*) from admin_private.case_notes where case_id='"+caseId+"')<>1 or (select count(*) from review_private.history where resource_id='"+report+"' and action='ADMIN_COORDINATION')<>1 then raise exception 'Losing coordination command committed side effects';end if;end$$;");
+    }finally{owner("delete from trust_private.reviewers where user_id='"+u(31)+"' and scope='moderation';");}
+  }
+
+  @Test void reviewAssignmentFailsClosedDuringConcurrentAuthorityChangeWithoutCommittingItsReason() throws Exception {
+    String session=login(31),report=coordinationReport();
+    owner("insert into trust_private.reviewers(user_id,scope) values('"+u(31)+"','moderation'),('"+u(36)+"','moderation') on conflict do nothing;");
+    var locked=new CountDownLatch(1);var release=new CountDownLatch(1);var executor=Executors.newSingleThreadExecutor();
+    try {
+      String caseId=coordinationCase(session,report),path="/operations/review/queue/report/"+report,body=coordinationChange(caseId,"HIGH").replace(u(31),u(36));
+      var holder=executor.submit(()->data.as(UUID.fromString(u(36)),db->{db.sql("select pg_advisory_xact_lock(hashtextextended('admin:'||:user,0))").param("user",u(36)).query().singleRow();locked.countDown();try{if(!release.await(15,TimeUnit.SECONDS))throw new IllegalStateException("Synthetic authority lock timed out");}catch(InterruptedException interrupted){Thread.currentThread().interrupt();throw new IllegalStateException(interrupted);}return true;}));
+      assertTrue(locked.await(10,TimeUnit.SECONDS));
+      try{call("PATCH",path,31,session,body).andExpect(status().isConflict());}finally{release.countDown();}
+      assertTrue(holder.get(15,TimeUnit.SECONDS));
+      call("GET",path,31,session,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.version").value(1));
+      owner("do $$begin if exists(select 1 from admin_private.case_notes where case_id='"+caseId+"') then raise exception 'Authority conflict committed confidential reason';end if;end$$;");
+      call("PATCH",path,31,session,body).andExpect(status().isOk()).andExpect(jsonPath("$.assigned_to").value(u(36)));
+    }finally{release.countDown();executor.shutdownNow();owner("delete from trust_private.reviewers where user_id in('"+u(31)+"','"+u(36)+"') and scope='moderation';");}
+  }
+
+  @Test void supportLateFirstResponseBreachSurvivesPriorityChangeClosureAndReopening() throws Exception {
+    String manager=login(31),staff=login(33),id=assignedSupport(manager);
+    owner("update support_private.case_clock set started_at=clock_timestamp()-interval '2 hours' where case_id='"+id+"';");
+    call("PATCH","/operations/cases/"+id,31,manager,json.writeValueAsString(Map.of("version",2,"status","IN_PROGRESS","assigned_to",u(33),"priority","URGENT"))).andExpect(status().isOk());
+    var before=object(call("GET","/operations/cases/"+id+"/sla",31,manager,null).andExpect(status().isOk()));assertEquals(true,before.get("first_overdue"));
+    call("POST","/operations/cases/"+id+"/messages",33,staff,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"body","A genuine late participant-visible human response","information_request",false))).andExpect(status().isOk());
+    call("GET","/operations/cases/"+id+"/sla",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.first_breach").value(true)).andExpect(jsonPath("$.history[0].first_breach").value(true));
+    for(var entry:List.of(Map.entry(3,"RESOLVED"),Map.entry(4,"CLOSED"),Map.entry(5,"IN_PROGRESS"))) {
+      call("PATCH","/operations/cases/"+id,31,manager,json.writeValueAsString(Map.of("version",entry.getKey(),"status",entry.getValue(),"assigned_to",u(33),"priority","LOW"))).andExpect(status().isOk());
+    }
+    var reopened=object(call("GET","/operations/cases/"+id+"/sla",31,manager,null).andExpect(status().isOk()));
+    assertEquals(before.get("started_at"),reopened.get("started_at"));assertEquals(true,reopened.get("first_breach"));assertEquals(true,reopened.get("first_overdue"));assertNull(reopened.get("closed_at"));assertTrue(((Number)reopened.get("first_response_seconds")).doubleValue()>=7200);
+  }
+
+  @Test void reportedTargetPreviewUsesOnlyOriginalSnapshotIndependentRosterAndRecentMfa() throws Exception {
+    String session=login(31),support=login(33),report=UUID.randomUUID().toString(),booking=UUID.randomUUID().toString(),conversation=UUID.randomUUID().toString(),message=UUID.randomUUID().toString();
+    owner("insert into public.talent_profiles(id,display_name,category_id,city,day_rate,bio,published) values('"+u(2)+"','Synthetic evidence subject','actors','Pune',1000,'Synthetic',true) on conflict(id) do update set published=true; insert into public.bookings(id,client_id,talent_id,project_type,proposed_date,location,requirements,indicative_budget,status) values('"+booking+"','"+u(1)+"','"+u(2)+"','Synthetic',current_date+1,'Pune','Synthetic booking evidence fixture',1000,'accepted');insert into public.conversations(id,client_id,talent_id) values('"+conversation+"','"+u(1)+"','"+u(2)+"') on conflict(client_id,talent_id) do nothing;");
+    // Reuse any existing valid participant conversation without creating additional access.
+    owner("select set_config('request.jwt.claim.sub','"+u(2)+"',false);insert into public.messages(id,conversation_id,sender_id,body) select '"+message+"',id,'"+u(2)+"','Synthetic confidential targeted message only' from public.conversations where client_id='"+u(1)+"' and talent_id='"+u(2)+"';select set_config('request.jwt.claim.sub','"+u(1)+"',false);insert into public.safety_reports(id,reporter_id,subject_id,target_kind,target_id,category,description) values('"+report+"','"+u(1)+"','"+u(2)+"','message','"+message+"','harassment','Synthetic report of this specific message snapshot');delete from trust_private.reviewers where user_id='"+u(31)+"' and scope='moderation';");
+    String path="/operations/review/report/"+report+"/target-evidence";
+    call("POST",path,31,session,"{}").andExpect(status().isForbidden());
+    owner("insert into trust_private.reviewers(user_id,scope) values('"+u(31)+"','moderation');");
+    try {
+      call("POST",path,33,support,"{}").andExpect(status().isForbidden());
+      call("POST",path,31,session,"{}","aal2",400).andExpect(status().isForbidden());
+      String response=call("POST",path,31,session,"{}").andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.key=='body')].text").value(org.hamcrest.Matchers.hasItem("Synthetic confidential targeted message only"))).andReturn().getResponse().getContentAsString();
+      assertFalse(response.contains("object_path"));assertFalse(response.contains("sender_id"));assertFalse(response.contains("conversation_id"));
+      owner("do $$begin if (select count(*) from public.trust_audit_logs where resource_id='"+report+"' and action='reported_target.preview_issued')<>1 then raise exception 'Target snapshot authorization audit missing';end if;end$$;update public.safety_reports set status='RESOLVED' where id='"+report+"';");
+      call("POST",path,31,session,"{}").andExpect(status().isConflict());
+    }finally{owner("delete from trust_private.reviewers where user_id='"+u(31)+"' and scope='moderation';");}
+  }
+
+  @SuppressWarnings("unchecked") Map<String,Object> numericWorkload(String session) throws Exception {
+    return (Map<String,Object>)object(call("GET","/operations/workload",31,session,null).andExpect(status().isOk())).get("numeric");
+  }
+  @Test void operationalCountsAreIndependentOfPreviewLimitsAndPreservePausedCriticalAndStickyOverdue() throws Exception {
+    String manager=login(31),staff=login(33);var baseline=numericWorkload(manager);
+    String id=m73Case(manager);
+    assertEquals(((Number)baseline.get("unassigned_cases")).longValue()+1,((Number)numericWorkload(manager).get("unassigned_cases")).longValue());
+    owner("update support_private.case_clock set started_at=clock_timestamp()-interval '2 hours' where case_id='"+id+"';");
+    call("PATCH","/operations/cases/"+id,31,manager,json.writeValueAsString(Map.of("version",1,"status","ASSIGNED","assigned_to",u(33),"priority","URGENT"))).andExpect(status().isOk());
+    var active=numericWorkload(manager);assertEquals(((Number)baseline.get("critical_cases")).longValue()+1,((Number)active.get("critical_cases")).longValue());assertEquals(((Number)baseline.get("overdue_cases")).longValue()+1,((Number)active.get("overdue_cases")).longValue());
+    call("GET","/operations/workload",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.overdue[?(@.id=='"+id+"')].priority").value(org.hamcrest.Matchers.hasItem("P0")));
+    call("PATCH","/operations/cases/"+id,31,manager,json.writeValueAsString(Map.of("version",2,"status","IN_PROGRESS","assigned_to",u(33),"priority","URGENT"))).andExpect(status().isOk());
+    call("POST","/operations/cases/"+id+"/messages",33,staff,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"body","A genuine request for the owner to provide necessary information","information_request",true))).andExpect(status().isOk());
+    call("PATCH","/operations/cases/"+id,31,manager,json.writeValueAsString(Map.of("version",3,"status","WAITING_FOR_USER","assigned_to",u(33),"priority","URGENT"))).andExpect(status().isOk());
+    var paused=numericWorkload(manager);assertEquals(active.get("critical_cases"),paused.get("critical_cases"));assertEquals(active.get("overdue_cases"),paused.get("overdue_cases"));
+    int version=4;for(String state:List.of("IN_PROGRESS","RESOLVED","CLOSED"))call("PATCH","/operations/cases/"+id,31,manager,json.writeValueAsString(Map.of("version",version++,"status",state,"assigned_to",u(33),"priority","URGENT"))).andExpect(status().isOk());
+    var closed=numericWorkload(manager);for(String name:List.of("unassigned_cases","overdue_cases","critical_cases"))assertEquals(baseline.get(name),closed.get(name),name);
+  }
+  @Test void legacySupportHistoryRemainsUnknownAndCannotBeForgedByAnAdministrator() throws Exception {
+    String manager=login(31),id=m73Case(manager);
+    var before=numericWorkload(manager);
+    // Disposable fixture models a case predating reliable response/pause capture.
+    owner("update support_private.case_clock set history_complete=false,started_at=clock_timestamp()-interval '30 days' where case_id='"+id+"';");
+    call("GET","/operations/cases/"+id+"/sla",31,manager,null).andExpect(status().isOk())
+      .andExpect(jsonPath("$.history_complete").value(false)).andExpect(jsonPath("$.first_response_seconds").isEmpty())
+      .andExpect(jsonPath("$.resolution_seconds").isEmpty()).andExpect(jsonPath("$.first_overdue").isEmpty()).andExpect(jsonPath("$.resolution_overdue").isEmpty());
+    var after=numericWorkload(manager);
+    assertEquals(before.get("overdue_cases"),after.get("overdue_cases"));
+    assertEquals(((Number)before.get("unknown_history_cases")).longValue()+1,((Number)after.get("unknown_history_cases")).longValue());
+    assertThrows(org.springframework.dao.DataAccessException.class,()->data.as(UUID.fromString(u(31)),db->{db.sql("update support_private.case_clock set history_complete=true where case_id=:id").param("id",UUID.fromString(id)).update();return null;}));
+    call("PATCH","/operations/cases/"+id,31,manager,json.writeValueAsString(Map.of("version",1,"status","ASSIGNED","assigned_to",u(33),"priority","URGENT"))).andExpect(status().isOk());
+    var critical=numericWorkload(manager);assertEquals(((Number)before.get("critical_cases")).longValue()+1,((Number)critical.get("critical_cases")).longValue());
+    assertEquals(before.get("overdue_cases"),critical.get("overdue_cases"));
+    call("GET","/operations/workload",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.overdue[?(@.id=='"+id+"')]").isEmpty());
+  }
+
+  @Test void upcomingNumericBookingCountTracksAcceptanceAndCancellationWithoutCountingThePreview() throws Exception {
+    String manager=login(31),booking=UUID.randomUUID().toString();var before=numericWorkload(manager);
+    owner("insert into public.talent_profiles(id,display_name,category_id,city,day_rate,bio,published) values('"+u(2)+"','Synthetic numeric talent','actors','Pune',1000,'Synthetic',true) on conflict(id) do update set published=true;insert into public.bookings(id,client_id,talent_id,project_type,proposed_date,location,requirements,indicative_budget,status) values('"+booking+"','"+u(1)+"','"+u(2)+"','Synthetic',current_date+2,'Pune','Synthetic numeric workload fixture',1000,'accepted');");
+    assertEquals(((Number)before.get("upcoming_accepted")).longValue()+1,((Number)numericWorkload(manager).get("upcoming_accepted")).longValue());
+    mvc.perform(post("/api/v1/bookings/"+booking+"/cancel").with(jwt().jwt(j->j.subject(u(1))))).andExpect(status().isOk());
+    assertEquals(before.get("upcoming_accepted"),numericWorkload(manager).get("upcoming_accepted"));
+  }
+
+  @SuppressWarnings("unchecked") @Test void marketplaceRequestCohortsUseActualTransitionsSameDenominatorsPublicDimensionsAndPrivacy() throws Exception {
+    String manager=login(31),analyst=login(34);
+    // Coherent synthetic source objects exist before the historical request cohort. Never a hosted backfill.
+    owner("insert into auth.users(id,raw_user_meta_data) select ('73900000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid,jsonb_build_object('display_name','Synthetic cohort client '||i) from generate_series(1,30)i;update public.users set primary_role='client',created_at='2010-01-01' where id::text like '73900000-%';insert into auth.users(id,raw_user_meta_data) select ('74000000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid,jsonb_build_object('display_name','Synthetic cohort talent '||i) from generate_series(1,6)i;update public.users set primary_role='talent',created_at='2010-01-01' where id::text like '74000000-%';insert into public.talent_profiles(id,display_name,category_id,city,day_rate,bio,published,created_at) select id,display_name,'actors','Public Cohort City',1000,'Synthetic published source',true,'2010-01-01'::timestamptz from public.users where id::text like '74000000-%';");
+    for(int n=1;n<=30;n++) {
+      String client="73900000-0000-0000-0000-"+String.format("%012d",n),talent="74000000-0000-0000-0000-"+String.format("%012d",1+(n-1)%6),booking=UUID.randomUUID().toString();
+      if(n<=10)owner("insert into public.bookings(client_id,talent_id,project_type,proposed_date,location,requirements,indicative_budget,created_at) values('"+client+"','"+talent+"','Prior synthetic request',current_date+1,'Private Studio Never Export','Private requirements',1000,'2019-05-01');");
+      owner("insert into public.bookings(id,client_id,talent_id,project_type,proposed_date,location,requirements,indicative_budget,created_at) values('"+booking+"','"+client+"','"+talent+"','Synthetic cohort',current_date+1,'Private Studio Never Export','Private requirements',1000,'2020-05-02'::timestamptz+interval '1 second'*"+n+");");
+      if(n<=12)mvc.perform(post("/api/v1/bookings/"+booking+"/accept").with(jwt().jwt(j->j.subject(talent)))).andExpect(status().isOk());
+      if(n<=6){mvc.perform(post("/api/v1/bookings/"+booking+"/completion").with(jwt().jwt(j->j.subject(client)))).andExpect(status().isOk());mvc.perform(post("/api/v1/bookings/"+booking+"/completion").with(jwt().jwt(j->j.subject(talent)))).andExpect(status().isOk());}
+      if(n>=13&&n<=17)mvc.perform(post("/api/v1/bookings/"+booking+"/reject").with(jwt().jwt(j->j.subject(talent)))).andExpect(status().isOk());
+      if(n>=18&&n<=22)mvc.perform(post("/api/v1/bookings/"+booking+"/cancel").with(jwt().jwt(j->j.subject(client)))).andExpect(status().isOk());
+    }
+    String path="/analytics/marketplace?from=2020-05-02&until=2020-05-02";
+    String response=call("GET",path,34,analyst,null).andExpect(status().isOk()).andExpect(jsonPath("$.request_cohort.metrics.requests.value").value(30)).andExpect(jsonPath("$.request_cohort.metrics.accepted.value").value(12)).andExpect(jsonPath("$.request_cohort.metrics.completed.value").value(6)).andExpect(jsonPath("$.request_cohort.metrics.acceptance_rate.value").value(40.0)).andExpect(jsonPath("$.request_cohort.metrics.completed_rate.value").value(20.0)).andExpect(jsonPath("$.request_cohort.metrics.repeat_client_request_rate.value").value(org.hamcrest.Matchers.closeTo(33.3333,0.00001))).andExpect(jsonPath("$.request_cohort.observation.request_collection_window_closed").value(true)).andExpect(jsonPath("$.request_cohort.observation.outcomes").value("OPEN_OUTCOMES")).andReturn().getResponse().getContentAsString();
+    assertTrue(response.contains("Public Cohort City"));assertFalse(response.contains("Private Studio Never Export"));assertFalse(response.contains("Private requirements"));assertFalse(response.contains("73900000-"));assertFalse(response.contains("74000000-"));
+    var parsed=json.readValue(response,Map.class);var cohort=(Map<String,Object>)parsed.get("request_cohort");var metrics=(Map<String,Object>)cohort.get("metrics");assertTrue(((Number)((Map<String,Object>)metrics.get("mean_response_seconds")).get("value")).doubleValue()>0);
+    // An imported pre-history cancellation has no inferred acceptance or historical response time.
+    owner("insert into public.bookings(client_id,talent_id,project_type,proposed_date,location,requirements,indicative_budget,status,created_at) values('73900000-0000-0000-0000-000000000001','74000000-0000-0000-0000-000000000001','Legacy synthetic import',current_date+1,'Private Studio Never Export','Private requirements',1000,'cancelled','2020-05-02');");
+    call("GET",path,31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.request_cohort.metrics.acceptance_rate.status").value("UNAVAILABLE")).andExpect(jsonPath("$.request_cohort.metrics.acceptance_rate.value").isEmpty());
+    call("GET","/analytics/marketplace?from=2001-01-01&until=2001-01-01",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.request_cohort.status").value("EMPTY"));
+  }
+
+  @Test void engagementWindowsAreDistinctSuppressedScopedAndWithdrawnTransactionally() throws Exception {
+    String analyst=login(34),support=login(33),finance=login(35);
+    owner("insert into engagement_private.events(subject_key,day,event) select lpad((i+7500)::text,64,'0'),'2020-09-01','search' from generate_series(1,12)i;insert into engagement_private.events(subject_key,day,event) select lpad((i+7500)::text,64,'0'),'2020-09-07','profile' from generate_series(1,6)i;insert into engagement_private.events(subject_key,day,event) values(lpad('7501',64,'0'),'2020-09-07','save');");
+    String path="/analytics/engagement?from=2020-09-07&until=2020-09-07";
+    String body=call("GET",path,34,analyst,null).andExpect(status().isOk())
+      .andExpect(jsonPath("$.engagement_windows.series[0].metrics.dau.value").value(6))
+      .andExpect(jsonPath("$.engagement_windows.series[0].metrics.wau.value").value(12))
+      .andExpect(jsonPath("$.engagement_windows.series[0].metrics.mau.value").value(12))
+      .andExpect(jsonPath("$.engagement_windows.series[0].metrics.weekly_returning.value").value(6))
+      .andExpect(jsonPath("$.engagement_windows.series[0].metrics.weekly_frequency.value").value(1.5))
+      .andExpect(jsonPath("$.engagement_windows.series[0].metrics.wau.status").value("PARTIAL"))
+      .andReturn().getResponse().getContentAsString();
+    assertFalse(body.contains("subject_key"));assertFalse(body.contains("00000000007501"));
+    call("GET",path,33,support,null).andExpect(status().isForbidden());call("GET",path,35,finance,null).andExpect(status().isForbidden());
+    owner("delete from engagement_private.events where subject_key=lpad('7501',64,'0');");
+    call("GET",path,34,analyst,null).andExpect(status().isOk()).andExpect(jsonPath("$.engagement_windows.series[0].metrics.wau.value").value(11)).andExpect(jsonPath("$.engagement_windows.series[0].metrics.weekly_returning.value").value(5));
+    owner("delete from engagement_private.events where subject_key=lpad('7502',64,'0');");
+    call("GET",path,34,analyst,null).andExpect(status().isOk()).andExpect(jsonPath("$.engagement_windows.series[0].metrics.weekly_returning.status").value("SUPPRESSED")).andExpect(jsonPath("$.engagement_windows.series[0].metrics.weekly_returning.value").isEmpty());
+  }
+
+  String analyticsPreferences(boolean consent) throws Exception {
+    var body=new LinkedHashMap<String,Object>();body.put("timezone","UTC");body.put("quiet_start",22);body.put("quiet_end",8);
+    for(String key:List.of("push_bookings","push_messages","email_transactional","email_optional","reminders","saved_alerts","reengagement"))body.put(key,false);
+    body.put("analytics",consent);return json.writeValueAsString(body);
+  }
+  @Test void prospectiveRegistrationConsentUsesActualIdentityAndMaturityAndWithdrawsAllLinkage() throws Exception {
+    UUID actor=UUID.randomUUID();owner("insert into auth.users(id) values('"+actor+"');");
+    mvc.perform(put("/api/v1/engagement/preferences").with(jwt().jwt(j->j.subject(actor.toString()))).contentType("application/json").content(analyticsPreferences(true))).andExpect(status().isOk());
+    String key=data.as(actor,db->db.sql("select current_setting('castly.phase6.subject')").query(String.class).single());
+    owner("do $$begin if not exists(select 1 from engagement_analytics.registrations where user_id='"+actor+"' and subject_key='"+key+"' and eligible) then raise exception 'Prospective registration consent binding missing';end if;end$$;");
+    String analyst=login(34),day=LocalDate.now(ZoneOffset.UTC).toString();
+    String body=call("GET","/analytics/engagement?from="+day+"&until="+day,34,analyst,null).andExpect(status().isOk())
+      .andExpect(jsonPath("$.registration_retention.series[0].metrics.d1.status").value("UNAVAILABLE"))
+      .andExpect(jsonPath("$.registration_retention.series[0].metrics.d1.reason").value(org.hamcrest.Matchers.startsWith("IMMATURE")))
+      .andReturn().getResponse().getContentAsString();
+    assertFalse(body.contains(key));assertFalse(body.contains(actor.toString()));
+    assertThrows(org.springframework.dao.DataAccessException.class,()->data.as(actor,db->{db.sql("update engagement_analytics.registrations set eligible=true").update();return null;}));
+    mvc.perform(put("/api/v1/engagement/preferences").with(jwt().jwt(j->j.subject(actor.toString()))).contentType("application/json").content(analyticsPreferences(false))).andExpect(status().isOk());
+    owner("do $$begin if exists(select 1 from engagement_analytics.registrations where user_id='"+actor+"') then raise exception 'Withdrawn registration linkage retained';end if;end$$;");
+  }
+  @Test void concurrentAnalyticsIdentityLockFailsClosedWithoutPartialConsentMutation() throws Exception {
+    UUID actor=UUID.randomUUID();owner("insert into auth.users(id) values('"+actor+"');");
+    mvc.perform(put("/api/v1/engagement/preferences").with(jwt().jwt(j->j.subject(actor.toString()))).contentType("application/json").content(analyticsPreferences(true))).andExpect(status().isOk());
+    var held=new CountDownLatch(1);var release=new CountDownLatch(1);var executor=Executors.newSingleThreadExecutor();
+    var lock=executor.submit(()->data.as(actor,db->{db.sql("select pg_advisory_xact_lock(hashtextextended(current_setting('castly.phase6.subject'),7316))").query().singleRow();held.countDown();try{if(!release.await(10,TimeUnit.SECONDS))throw new IllegalStateException("Fixture release timed out");}catch(InterruptedException e){Thread.currentThread().interrupt();throw new IllegalStateException(e);}return null;}));
+    try {
+      assertTrue(held.await(5,TimeUnit.SECONDS));
+      mvc.perform(put("/api/v1/engagement/preferences").with(jwt().jwt(j->j.subject(actor.toString()))).contentType("application/json").content(analyticsPreferences(false))).andExpect(status().isConflict());
+      owner("do $$begin if not exists(select 1 from engagement_analytics.registrations where user_id='"+actor+"') or not(select analytics from public.engagement_preferences where user_id='"+actor+"') then raise exception 'Conflicting consent partially committed';end if;end$$;");
+    } finally {release.countDown();lock.get(10,TimeUnit.SECONDS);executor.shutdownNow();}
+    mvc.perform(put("/api/v1/engagement/preferences").with(jwt().jwt(j->j.subject(actor.toString()))).contentType("application/json").content(analyticsPreferences(false))).andExpect(status().isOk());
+  }
+
+  @Autowired com.castly.subscription.BillingProcessing billing;
+  @Test void billingDirectoryAndDetailRequireFinanceAndBoundedFiltersWithoutProviderSecrets() throws Exception {
+    UUID actor=UUID.fromString(u(2));String key=com.castly.subscription.GooglePlayService.hash(UUID.randomUUID().toString()),ref=com.castly.subscription.GooglePlayService.hash("Synthetic private provider token never returned");
+    billing.execute(actor,"VERIFY",key,ref,ref,db->true);
+    String finance=login(35),analyst=login(34),support=login(33);
+    var listing=object(call("GET","/operations/billing?kind=VERIFY&state=SUCCEEDED&limit=1",35,finance,null).andExpect(status().isOk()));
+    @SuppressWarnings("unchecked") var records=(List<Map<String,Object>>)listing.get("items");assertEquals(1,records.size());String id=records.getFirst().get("id").toString();
+    String detail=call("GET","/operations/billing/"+id,35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$.timeline.length()").value(2)).andReturn().getResponse().getContentAsString();
+    assertFalse(detail.contains(ref));assertFalse(detail.contains("payload_digest"));assertFalse(detail.contains("subject_user"));assertFalse(detail.contains("Synthetic private provider token"));
+    call("GET","/operations/billing",34,analyst,null).andExpect(status().isForbidden());call("GET","/operations/billing/"+id,33,support,null).andExpect(status().isForbidden());
+    call("GET","/operations/billing?limit=51",35,finance,null).andExpect(status().isBadRequest());call("GET","/operations/billing?olderHours=-1",35,finance,null).andExpect(status().isBadRequest());
+    call("GET","/operations/billing?state=FORGED",35,finance,null).andExpect(status().isBadRequest());call("GET","/operations/billing?beforeId="+id,35,finance,null).andExpect(status().isBadRequest());
+    call("GET","/operations/billing?olderHours=24",35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(0));
+    call("POST","/operations/billing/"+id+"/retry",35,finance,"{}").andExpect(status().isNotFound());
   }
 
 }

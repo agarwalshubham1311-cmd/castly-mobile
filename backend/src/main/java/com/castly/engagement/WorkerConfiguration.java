@@ -63,7 +63,11 @@ public class WorkerConfiguration {
 
     @Scheduled(fixedDelay = 60000, initialDelay = 60000)
     public void run() {
-      worker.tick(java.time.Instant.now());
+      try { worker.tick(java.time.Instant.now()); }
+      catch(RuntimeException failure) {
+        worker.recordFailure("worker.tick",failure instanceof org.springframework.dao.DataAccessException?"DATABASE_OPERATION":"OTHER_FAILURE");
+        throw failure;
+      }
     }
   }
 }

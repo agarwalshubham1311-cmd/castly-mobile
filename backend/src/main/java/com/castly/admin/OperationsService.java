@@ -62,6 +62,14 @@ public class OperationsService {
     result.put("bookings_authorized",bookings);result.put("support_authorized",support);
     result.put("upcoming",bookings ? rows(db.sql("select id,status,scheduled_date from admin_private.ops_records where kind='booking' and status='accepted' and scheduled_date between :from and :until order by scheduled_date,id limit 25").param("from",today).param("until",today.plusDays(6))) : List.of());
     result.put("unassigned",support ? rows(db.sql("select id,status,priority,created_at from admin_private.support_cases where category<>'investigation' and assigned_to is null and status not in('RESOLVED','CLOSED') order by id limit 25")) : List.of());
+    var numeric=new LinkedHashMap<String,Object>();
+    numeric.put("upcoming_accepted",bookings?db.sql("select coalesce(sum(value),0) from operations_private.booking_days where day between :from and :until").param("from",today).param("until",today.plusDays(6)).query(Long.class).single():null);
+    for(String counter:List.of("overdue","unassigned","critical","unknown_history"))numeric.put(counter+"_cases",support?db.sql("select operations_private.prefix_count(:scope,statement_timestamp())").param("scope","case."+counter).query(Long.class).single():null);
+    boolean investigations=db.sql("select private.admin_permission('trust.investigate')").query(Boolean.class).single();
+    for(String counter:List.of("overdue","unassigned","critical","unknown_history"))numeric.put(counter+"_investigations",investigations?db.sql("select operations_private.prefix_count(:scope,statement_timestamp())").param("scope","investigation."+counter).query(Long.class).single():null);
+    result.put("numeric",numeric);result.put("counter_precision","UTC-second time-prefix counts; deadline rounding delays a newly overdue count by less than one second. Current active states only; recorded breaches persist until resolution. Legacy cases with unrecorded response/pause history are excluded from SLA-overdue counts and shown in unknown-history counts. P0 critical counts include paused cases. No source-table COUNT scans.");
+    result.put("counter_observed_at",Instant.now());
+    result.put("overdue",support?rows(db.sql("with candidates as ((select c.case_id from support_private.case_clock c join support_private.case_access a using(case_id) where not a.confidential and c.history_complete and c.first_response_at is null and c.status not in('RESOLVED','CLOSED') and c.first_due_at<clock_timestamp() order by c.first_due_at,c.case_id limit 25) union (select c.case_id from support_private.case_clock c join support_private.case_access a using(case_id) where not a.confidential and c.history_complete and c.status not in('RESOLVED','CLOSED') and c.resolved_at is null and c.paused_at is null and c.resolution_due_at<clock_timestamp() order by c.resolution_due_at,c.case_id limit 25) union (select c.case_id from support_private.case_clock c join support_private.case_access a using(case_id) where not a.confidential and c.history_complete and (c.first_breach or c.resolution_breach) and c.status not in('RESOLVED','CLOSED') order by c.case_id limit 25)) select c.case_id as id,c.status,c.priority,c.started_at from candidates x join support_private.case_clock c using(case_id) order by c.started_at,c.case_id limit 25")):List.of());
     result.put("scope","Bounded first 25 records per view, not total counts; upcoming means accepted and scheduled within seven UTC days including today. No SLA deadline inferred.");
     return result;
   }
@@ -75,8 +83,8 @@ public class OperationsService {
   public Map<String,Object> caseDetail(JdbcClient db,UUID id) {
     return Map.of("record",one(db.sql("select * from admin_private.support_cases where id=:id").param("id",id)),
       "history",rows(db.sql("select id,actor_id,status,assigned_to,version,occurred_at from admin_private.case_events where case_id=:id order by id desc limit 100").param("id",id)),
-      "notes",rows(db.sql("select id,actor_id,note,created_at from admin_private.case_notes where case_id=:id order by created_at desc,id limit 50").param("id",id)),
-      "sla","UNCONFIGURED: no contractual deadline or automatic penalty");
+      "notes",rows(db.sql("select n.id,n.actor_id,coalesce(b.body,'[Content redacted]') as note,n.created_at from admin_private.case_notes n join support_private.note_content b on b.note_id=n.id where n.case_id=:id order by n.created_at desc,n.id limit 50").param("id",id)),
+      "sla","Versioned internal support targets are available through the authorized SLA endpoint; no contractual guarantee or automatic penalty");
   }
   public Map<String,Object> createCase(JdbcClient db,CaseInput input) {
     var existing=rows(db.sql("select * from admin_private.support_cases where created_by=private.request_user_id() and request_key=:key").param("key",input.requestKey()));
@@ -103,9 +111,9 @@ public class OperationsService {
   }
   public Map<String,Object> appendNote(JdbcClient db,UUID id,UUID key,String note) {
     one(db.sql("select id from admin_private.support_cases where id=:id").param("id",id));
-    var existing=rows(db.sql("select id,case_id,note,created_at from admin_private.case_notes where actor_id=private.request_user_id() and request_key=:key").param("key",key));
-    if(!existing.isEmpty()){var v=existing.getFirst();if(!v.get("case_id").toString().equals(id.toString())||!v.get("note").equals(note.trim()))throw conflict();return v;}
-    return one(db.sql("insert into admin_private.case_notes(case_id,request_key,note) values(:id,:key,:note) returning id,case_id,note,created_at").param("id",id).param("key",key).param("note",note.trim()));
+    var existing=rows(db.sql("select n.id,n.case_id,b.body as note,n.created_at from admin_private.case_notes n join support_private.note_content b on b.note_id=n.id where n.actor_id=private.request_user_id() and n.request_key=:key").param("key",key));
+    if(!existing.isEmpty()){var v=existing.getFirst();if(!v.get("case_id").toString().equals(id.toString())||!java.util.Objects.equals(v.get("note"),note.trim()))throw conflict();return v;}
+    var created=one(db.sql("insert into admin_private.case_notes(case_id,request_key,note) values(:id,:key,:note) returning id,case_id,created_at").param("id",id).param("key",key).param("note",note.trim()));created.put("note",note.trim());return created;
   }
   static ResponseStatusException conflict(){return new ResponseStatusException(HttpStatus.CONFLICT,"Case changed or request key reused; reload before retrying");}
   public record CaseInput(@jakarta.validation.constraints.NotNull UUID requestKey,@jakarta.validation.constraints.Pattern(regexp="user|talent|booking|verification|restriction|appeal|subscription|dispute|report|investigation") @jakarta.validation.constraints.NotNull String category,@jakarta.validation.constraints.NotNull UUID resourceId,@jakarta.validation.constraints.Pattern(regexp="LOW|NORMAL|HIGH|URGENT") @jakarta.validation.constraints.NotNull String priority){}

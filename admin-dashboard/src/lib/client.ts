@@ -41,6 +41,8 @@ export interface Principal {
     operations?: boolean;
     analytics?: boolean;
     exports?: boolean;
+    support?: boolean;
+    billing?: boolean;
   };
 }
 export interface AdminSession {

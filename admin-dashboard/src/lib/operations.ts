@@ -76,7 +76,57 @@ export interface MetricCell {
   suppressed: boolean;
   updated_at: string;
 }
+export interface CohortMetric {
+  status: 'AVAILABLE' | 'PARTIAL' | 'SUPPRESSED' | 'UNAVAILABLE';
+  value: number | null;
+  definition: string;
+  reason: string | null;
+}
+export interface RequestCohort {
+  status: string;
+  reason?: string;
+  provenance: string;
+  metrics: Record<string, CohortMetric>;
+  dimensions: {
+    dimension: string;
+    label: string;
+    requests: CohortMetric;
+    accepted: CohortMetric;
+    completed: CohortMetric;
+  }[];
+  talent_frequency?: { band: string; talent_count: number }[];
+  dimension_scope?: string;
+  observation?: { request_collection_window_closed: boolean; outcomes: string; definition: string };
+}
+export interface EngagementWindowReport {
+  definition_version: number;
+  scope: string;
+  provenance: string;
+  series: {
+    day: string;
+    metrics: Record<string, CohortMetric>;
+    updated_at: string | null;
+    snapshot_at: string;
+  }[];
+}
 export interface AnalyticsReport {
+  engagement_windows?: EngagementWindowReport;
+  registration_retention?: {
+    definition_version: number;
+    status: string;
+    reason: string;
+    scope: string;
+    provenance: string;
+    series: {
+      day: string;
+      observed_utc_day: string;
+      metrics: Record<string, CohortMetric>;
+      updated_at: string | null;
+    }[];
+  };
+  request_cohort?: RequestCohort;
+  previous_request_cohort?: RequestCohort;
+  financial_contract?: Record<string, string>;
   period: { from: string; until: string };
   timezone: string;
   semantics: string;

@@ -23,6 +23,15 @@ export function TrustReview({ kind, id }: { kind: 'dispute' | 'report'; id: stri
     [reason, setReason] = useState(''),
     [confirm, setConfirm] = useState(false),
     [image, setImage] = useState<{ url: string; ttl: number } | null>(null);
+  const [target, setTarget] = useState<{
+    items: { key: string; text: string }[];
+    classification: string;
+  } | null>(null);
+  useEffect(() => {
+    if (!target) return;
+    const timer = setTimeout(() => setTarget(null), 60000);
+    return () => clearTimeout(timer);
+  }, [target]);
   useEffect(() => {
     if (!image) return;
     const timer = setTimeout(() => setImage(null), image.ttl);
@@ -122,6 +131,50 @@ export function TrustReview({ kind, id }: { kind: 'dispute' | 'report'; id: stri
               />
               <button onClick={() => setImage(null)}>Close preview</button>
             </div>
+          )}
+          {kind === 'report' && review.report?.status === 'OPEN' && (
+            <>
+              <button
+                disabled={pending}
+                onClick={async () => {
+                  setPending(true);
+                  setError('');
+                  setTarget(null);
+                  try {
+                    setTarget(
+                      await api(`operations/review/report/${id}/target-evidence`, 'POST', {}),
+                    );
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : 'Reported target preview denied');
+                  } finally {
+                    setPending(false);
+                  }
+                }}
+              >
+                Show authorized reported target
+              </button>
+              {target && (
+                <section>
+                  <h3>Original reported target snapshot</h3>
+                  <p>{target.classification}</p>
+                  <dl>
+                    {target.items.map((item) => (
+                      <div key={item.key}>
+                        <dt>{item.key}</dt>
+                        <dd className="ops-prose">{item.text}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {!target.items.length && (
+                    <p>
+                      No supported text snapshot was recorded for this target. Private image paths
+                      are never returned here.
+                    </p>
+                  )}
+                  <button onClick={() => setTarget(null)}>Close reported target</button>
+                </section>
+              )}
+            </>
           )}
           <h3>Decision history</h3>
           <ol>

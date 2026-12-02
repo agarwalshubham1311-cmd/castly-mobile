@@ -13,6 +13,7 @@ Module._load = function (name, parent, main) {
     return {
       View: 'View',
       Text: 'Text',
+      TextInput: 'TextInput',
       Modal: 'Modal',
       ScrollView: 'ScrollView',
       Pressable: 'Pressable',
@@ -106,4 +107,17 @@ test('booking status is accessible text for every existing server state, with no
     assert.equal(tree.root.findAllByType('Pressable').length, 0);
     await act(() => tree.unmount());
   }
+});
+
+test('optional cancellation controls preserve default no-reason cancellation and bound private explanation', async () => {
+  let selected, tree;
+  await act(() => { tree = create(React.createElement(DecisionDialog, { decision: 'cancel', busy: false, onConfirm() {}, onClose() {}, cancellation: { code: 'NOT_SPECIFIED', explanation: '', onChange: (code, explanation) => { selected = { code, explanation }; } } })); });
+  const conflict = tree.root.findByProps({ accessibilityLabel: 'schedule conflict' });
+  assert.equal(conflict.props.style.minHeight, 48);
+  await act(() => conflict.props.onPress());
+  assert.deepEqual(selected, { code: 'SCHEDULE_CONFLICT', explanation: '' });
+  const explanation = tree.root.findByProps({ accessibilityLabel: 'Optional private explanation' });
+  assert.equal(explanation.props.maxLength, 500);
+  assert.equal(tree.root.findByProps({ accessibilityLabel: 'not specified' }).props.accessibilityState.checked, true);
+  await act(() => tree.unmount());
 });

@@ -24,6 +24,13 @@ spring:
       fail-on-unknown-properties: true
       accept-float-as-int: false
 castly:
+  support:
+    enabled: ${CASTLY_SUPPORT_ENABLED:false}
+    retention-worker-enabled: ${CASTLY_RETENTION_WORKER_ENABLED:false}
+    retention-policy-approved: ${CASTLY_RETENTION_POLICY_APPROVED:false}
+    retention-url: ${CASTLY_RETENTION_JDBC_URL:}
+    retention-user: ${CASTLY_RETENTION_DB_USER:}
+    retention-password: ${CASTLY_RETENTION_DB_PASSWORD:}
   admin:
     operations-enabled: ${CASTLY_ADMIN_OPERATIONS_ENABLED:false}
     analytics-enabled: ${CASTLY_ADMIN_ANALYTICS_ENABLED:false}
@@ -94,3 +101,6 @@ management:
     health:
       show-details: never
       show-components: never
+
+# Metadata-only billing processing ledger. Does not enable checkout or providers.
+castly.billing.operations-enabled: ${CASTLY_BILLING_OPERATIONS_ENABLED:false}

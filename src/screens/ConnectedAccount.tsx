@@ -25,6 +25,14 @@ export default function ConnectedAccount() {
   const [counts, setCounts] = useState<{ bookings: number; open: number } | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [supportConfiguration, setSupportConfiguration] = useState<{ actor: string; enabled: boolean } | null>(null);
+  const supportEnabled = supportConfiguration?.actor === auth.session?.user.id && supportConfiguration?.enabled;
+  useEffect(() => {
+    let active = true;
+    const actor = auth.session?.user.id;
+    if (actor) void services?.support.configuration(actor).then(value => { if (active) setSupportConfiguration({ actor, enabled: value.enabled }); }).catch(() => {});
+    return () => { active = false; };
+  }, [auth.session?.user.id]);
   const load = () => {
     setCounts(null);
     setError('');
@@ -171,6 +179,7 @@ export default function ConnectedAccount() {
           icon="shield-checkmark-outline"
           onPress={() => router.push('/safety')}
         />
+        {supportEnabled && <AccountRow title="Support cases" icon="help-circle-outline" onPress={() => router.push('/support')} />}
         <AccountRow
           title="Help & support"
           icon="help-circle-outline"
@@ -198,6 +207,7 @@ export function ConnectedSettings() {
   const auth = useAuth();
   const [name, setName] = useState(auth.account?.display_name || '');
   const [busy, setBusy] = useState(false);
+
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [entitlements, setEntitlements] = useState<Entitlement[] | null>(null);

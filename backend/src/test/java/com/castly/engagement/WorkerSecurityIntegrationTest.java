@@ -35,9 +35,9 @@ class WorkerSecurityIntegrationTest {
 
   @BeforeAll
   void prepare() throws Exception {
-    var command = new ProcessBuilder("node", "scripts/prepare-test-db.cjs").inheritIO();
+    var command = new ProcessBuilder("node", "scripts/prepare-test-db.cjs");
     command.environment().put("CASTLY_TEST_DATABASE", DATABASE);
-    assertEquals(0, command.start().waitFor(), "Disposable PostgreSQL preparation failed");
+    assertEquals(0, com.castly.testutil.TestProcesses.run(command), "Disposable PostgreSQL preparation failed");
     owner(
         "alter role "
             + USER
@@ -552,4 +552,16 @@ class WorkerSecurityIntegrationTest {
       verifyNoInteractions(p);
     }
   }
+  @Test void failureTelemetryRequiresEnabledWorkerAndCannotRevealQueuePayloads() throws Exception {
+    long before=count("operations_private.worker_failures");var f=flags(false);
+    try(var source=pool(USER,PASSWORD,null);var worker=worker(source,f,provider(DeliveryProvider.Status.DELIVERED))) {
+      worker.recordFailure("worker.tick","DATABASE_OPERATION");assertEquals(before,count("operations_private.worker_failures"));
+      f.worker=true;worker.recordFailure("worker.tick","DATABASE_OPERATION");
+      assertEquals(before+1,count("operations_private.worker_failures"));
+      assertEquals(0,JdbcClient.create(source).sql("select count(*) from operations_private.failure_counts").query(Integer.class).single());
+      assertThrows(org.springframework.dao.DataAccessException.class,()->JdbcClient.create(source).sql("delete from operations_private.worker_failures").update());
+      assertEquals("0",owner("select count(*) from information_schema.columns where table_schema='operations_private' and table_name='worker_failures' and column_name in('recipient_id','payload','token','stack_trace')"));
+    }
+  }
+
 }

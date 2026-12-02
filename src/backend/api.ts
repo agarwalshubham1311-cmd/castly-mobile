@@ -1,3 +1,4 @@
+import { createSupportServices } from '../support/api.ts';
 import { createEngagementServices } from '../engagement/api.ts';
 import { createTrustServices } from '../trust/api.ts';
 import type { CampaignConstraints, DiscoveryCandidate, DiscoveryConfiguration, Shortlist } from '../discovery/types';
@@ -166,6 +167,7 @@ export function createApiServices(request: ReturnType<typeof createApiTransport>
     },
     trust: createTrustServices(request),
     engagement: createEngagementServices(request),
+    support: createSupportServices(request),
     discovery: {
       configuration: () => request<DiscoveryConfiguration>('discovery/configuration'),
       forget: (actor: string) => request<void>('discovery/me/ai-cache', 'DELETE', undefined, { expectedSubject: actor }),
@@ -378,8 +380,8 @@ export function createApiServices(request: ReturnType<typeof createApiTransport>
           },
           { expectedSubject: actor },
         ),
-      transition: (id: string, decision: 'accept' | 'reject' | 'cancel', actor?: string) =>
-        request<BookingRow>(`bookings/${encodeURIComponent(id)}/${decision}`, 'POST', undefined, {
+      transition: (id: string, decision: 'accept' | 'reject' | 'cancel', actor?: string, cancellation?: { code: string; explanation?: string }) =>
+        request<BookingRow>(`bookings/${encodeURIComponent(id)}/${decision}`, 'POST', decision === 'cancel' ? cancellation : undefined, {
           expectedSubject: actor,
         }),
       conversations: (offset = 0) =>

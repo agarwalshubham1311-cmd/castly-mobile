@@ -21,6 +21,8 @@ public class GooglePlayService {
   @org.springframework.beans.factory.annotation.Autowired
   private com.castly.enforcement.AccountEnforcement enforcement;
 
+  @org.springframework.beans.factory.annotation.Autowired private BillingProcessing processing;
+
   private final SubscriptionService subscriptions;
   private final SubscriptionRateLimiter limiter;
   private final GooglePlayGateway google;
@@ -122,7 +124,8 @@ public class GooglePlayService {
   public Map<String, Object> verify(UUID actor, String token) {
     require();
     limiter.check(actor, "google_verify", 15);
-    return subscriptions.data.as(actor, db -> reconcile(db, actor, token, false));
+    if(processing==null||!processing.enabled())return subscriptions.data.as(actor, db -> reconcile(db, actor, token, false));
+    return processing.execute(actor,"VERIFY",hash(UUID.randomUUID().toString()),hash(token),hash(token),db->reconcile(db,actor,token,false));
   }
 
   static void verifiedContext(JdbcClient db) {
@@ -193,6 +196,7 @@ public class GooglePlayService {
             "google_revoked",
             orderId,
             "Authenticated Google Play revocation notification");
+      if(processing!=null)processing.observe(db,"REVOCATION","AUTHENTICATED_PROVIDER_REVOCATION");
       subscriptions.repository.sync(db, actor);
       return subscriptions.current(db, actor);
     }
@@ -237,7 +241,7 @@ public class GooglePlayService {
     }
     var existing =
         rows(
-            db.sql("select id,state from public.subscription_orders where token_hash=:h for update")
+            db.sql("select id,state,expires_at,provider_order_id from public.subscription_orders where token_hash=:h for update")
                 .param("h", tokenHash));
     boolean revoked =
         revoke || (!existing.isEmpty() && "revoked".equals(existing.getFirst().get("state")));
@@ -313,6 +317,13 @@ public class GooglePlayService {
     if (added > 0)
       subscriptions.repository.audit(
           db, actor, actor, "google_" + state, id, "Verified through Google Play Developer API");
+    if(processing!=null&&processing.enabled()){
+      if(added==0)processing.observe(db,"DUPLICATE","SOURCE_EVENT_DUPLICATE");
+      if(purchase.linkedToken()!=null&&eligible)processing.observe(db,"REPLACEMENT","VERIFIED_RELATIONSHIP");
+      if(!existing.isEmpty()&&purchase.expiry()!=null&&existing.getFirst().get("expires_at")!=null
+          &&purchase.expiry().isAfter(Instant.parse(existing.getFirst().get("expires_at").toString()))
+          &&!Objects.equals(existing.getFirst().get("provider_order_id"),purchase.orderId()))processing.observe(db,"RENEWAL","VERIFIED_PERIOD_EXTENSION");
+    }
     subscriptions.repository.sync(db, actor);
     var result = new LinkedHashMap<String, Object>(subscriptions.current(db, actor));
     result.put("purchase_state", state);
@@ -356,9 +367,8 @@ public class GooglePlayService {
                     .query(UUID.class)
                     .optional()
                     .orElse(null));
-    subscriptions.data.as(
-        owner,
-        db -> {
+    java.util.function.Function<JdbcClient,Object> apply = db -> {
+          if(processing!=null&&processing.enabled()&&owner==null)throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Purchase owner is not yet verified; retry later");
           verifiedContext(db);
           int inserted =
               db.sql(
@@ -378,6 +388,7 @@ public class GooglePlayService {
             if (!previous.equals(payloadHash))
               throw new ResponseStatusException(
                   HttpStatus.CONFLICT, "Notification identifier was reused");
+            if(processing!=null)processing.observe(db,"DUPLICATE","SOURCE_EVENT_DUPLICATE");
             return null;
           }
           if (owner != null
@@ -394,7 +405,10 @@ public class GooglePlayService {
                 token,
                 notification.has("voidedPurchaseNotification")
                     || change.path("notificationType").asInt() == 12);
+          if(processing!=null&&notification.has("voidedPurchaseNotification"))processing.observe(db,"REFUND_OBSERVATION","AUTHENTICATED_VOIDED_PURCHASE");
           return null;
-        });
+        };
+    if(processing==null||!processing.enabled())subscriptions.data.as(owner,apply);
+    else processing.execute(owner,"RTDN",hash("rtdn:"+messageId),hash(token),payloadHash,apply);
   }
 }

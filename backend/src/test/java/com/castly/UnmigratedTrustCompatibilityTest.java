@@ -33,10 +33,10 @@ class UnmigratedTrustCompatibilityTest {
   @org.springframework.test.context.DynamicPropertySource
   static void prepare(org.springframework.test.context.DynamicPropertyRegistry registry) {
     try {
-      var command = new ProcessBuilder("node", "scripts/prepare-test-db.cjs").inheritIO();
+      var command = new ProcessBuilder("node", "scripts/prepare-test-db.cjs");
       command.environment().put("CASTLY_TEST_SKIP_PHASE4", "true");
       command.environment().put("CASTLY_TEST_DATABASE", "castly_unmigrated_test");
-      if (command.start().waitFor() != 0) throw new IllegalStateException("Fixture failed");
+      if (com.castly.testutil.TestProcesses.run(command) != 0) throw new IllegalStateException("Fixture failed");
     } catch (Exception e) {
       throw new IllegalStateException(e);
     }

@@ -165,3 +165,85 @@ test('M7.2 proxy exposes bounded account contracts without exposing private sche
     'state=TEMPORARILY_SUSPENDED&limit=25',
   );
 });
+
+test('support and privacy proxy exposes reviewed commands without purge or source overrides', () => {
+  const id = '00000000-0000-0000-0000-000000000001';
+  for (const suffix of ['messages', 'sla'])
+    assert.equal(allowedBackend('GET', `operations/cases/${id}/${suffix}`), true);
+  for (const suffix of ['messages', 'read', 'owner', 'staff'])
+    assert.equal(allowedBackend('POST', `operations/cases/${id}/${suffix}`), true);
+  assert.equal(allowedBackend('GET', `operations/privacy/cases/${id}`), true);
+  assert.equal(allowedBackend('POST', `operations/privacy/holds/${id}/release`), true);
+  assert.equal(allowedBackend('POST', `operations/privacy/requests/${id}/decision`), true);
+  assert.equal(allowedBackend('POST', 'operations/support-policy'), true);
+  assert.equal(allowedBackend('POST', `operations/review/report/${id}/target-evidence`), true);
+  assert.equal(allowedBackend('GET', `operations/review/report/${id}/target-evidence`), false);
+  for (const path of [
+    'operations/privacy/purge',
+    'operations/privacy/runs',
+    `operations/cases/${id}/delete`,
+    `operations/investigations/${id}/messages`,
+  ])
+    assert.equal(allowedBackend('POST', path), false);
+  for (const method of ['PATCH', 'DELETE'])
+    assert.equal(allowedBackend(method, `operations/privacy/cases/${id}`), false);
+  const query = new URLSearchParams({
+    before_at: '2026-11-30T12:00:00Z',
+    before_id: id,
+    limit: '50',
+  });
+  assert.equal(new URLSearchParams(cleanQuery(query)).get('before_id'), id);
+});
+
+test('source review proxy preserves narrow verbs and bounded queue cursors', () => {
+  const id = '00000000-0000-0000-0000-000000000001';
+  for (const kind of ['report', 'dispute']) {
+    assert.equal(allowedBackend('GET', `operations/review/queue/${kind}`), true);
+    assert.equal(allowedBackend('GET', `operations/review/queue/${kind}/${id}`), true);
+    assert.equal(allowedBackend('PATCH', `operations/review/queue/${kind}/${id}`), true);
+    assert.equal(allowedBackend('POST', `operations/review/queue/${kind}/${id}`), false);
+    assert.equal(allowedBackend('DELETE', `operations/review/queue/${kind}/${id}`), false);
+  }
+  assert.equal(allowedBackend('PATCH', `operations/review/queue/user/${id}`), false);
+  assert.equal(
+    new URLSearchParams(
+      cleanQuery(
+        new URLSearchParams({
+          severity_rank: '0',
+          priority_rank: '0',
+          created: '2026-11-30T00:00:00Z',
+          after: id,
+          unassigned: 'true',
+        }),
+      ),
+    ).get('unassigned'),
+    'true',
+  );
+});
+
+test('billing metadata proxy permits reads and denies provider replay or overrides', () => {
+  const id = '00000000-0000-0000-0000-000000000001';
+  assert.equal(allowedBackend('GET', 'operations/billing'), true);
+  assert.equal(allowedBackend('GET', `operations/billing/${id}`), true);
+  for (const method of ['POST', 'PATCH', 'DELETE']) {
+    assert.equal(allowedBackend(method, 'operations/billing'), false);
+    assert.equal(allowedBackend(method, `operations/billing/${id}`), false);
+    for (const command of ['retry', 'refund', 'grant'])
+      assert.equal(allowedBackend(method, `operations/billing/${id}/${command}`), false);
+  }
+  assert.equal(
+    new URLSearchParams(
+      cleanQuery(
+        new URLSearchParams({
+          kind: 'RTDN',
+          state: 'UNCERTAIN',
+          olderHours: '24',
+          beforeAt: '2026-12-01T00:00:00Z',
+          beforeId: id,
+        }),
+      ),
+    ).get('olderHours'),
+    '24',
+  );
+  assert.throws(() => cleanQuery(new URLSearchParams({ purchase_token: 'Never forwarded' })));
+});

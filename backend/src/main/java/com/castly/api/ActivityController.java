@@ -65,6 +65,15 @@ public class ActivityController {
     return data.as(actor(jwt), db -> booking(db, id, false));
   }
 
+  @GetMapping("/bookings/{id}/lifecycle")
+  public Map<String,Object> lifecycle(@AuthenticationPrincipal Jwt jwt,@PathVariable UUID id) {
+    return data.as(actor(jwt),db->{booking(db,id,false);var result=new LinkedHashMap<String,Object>();
+      result.put("facts",rows(db.sql("select requested_at,accepted_at,declined_at,cancelled_at,completed_at,complete_transition_history from marketplace_private.booking_facts where booking_id=:id").param("id",id)));
+      result.put("transitions",rows(db.sql("select status,occurred_at from marketplace_private.booking_transitions where booking_id=:id order by id limit 10").param("id",id)));
+      result.put("cancellation",rows(db.sql("select code,explanation,created_at from marketplace_private.cancellation_reasons where booking_id=:id").param("id",id)));
+      result.put("provenance","Creation from booking source; transitions recorded prospectively. Missing historical timestamps remain unknown. Cancellation explanation is participant-private.");return result;});
+  }
+
   @PostMapping("/bookings")
   @ResponseStatus(HttpStatus.CREATED)
   public Map<String, Object> create(
@@ -112,12 +121,15 @@ public class ActivityController {
     return transition(jwt, id, "declined");
   }
 
+  public record Cancellation(@Pattern(regexp="SCHEDULE_CONFLICT|CLIENT_REQUEST|TALENT_UNAVAILABLE|REQUIREMENTS_CHANGED|MUTUAL_AGREEMENT|PERSONAL_EMERGENCY|COMMUNICATION_ISSUE|SAFETY_CONCERN|OTHER|NOT_SPECIFIED") String code,@Size(max=500) String explanation) {}
+
   @PostMapping("/bookings/{id}/cancel")
-  public Map<String, Object> cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-    return transition(jwt, id, "cancelled");
+  public Map<String, Object> cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody(required=false) Cancellation reason) {
+    return transition(jwt, id, "cancelled", reason);
   }
 
-  private Map<String, Object> transition(Jwt jwt, UUID id, String target) {
+  private Map<String, Object> transition(Jwt jwt, UUID id, String target) {return transition(jwt,id,target,null);}
+  private Map<String, Object> transition(Jwt jwt, UUID id, String target,Cancellation reason) {
     return DatabaseStep.run(
         "booking." + target + ".transaction",
         () ->
@@ -146,6 +158,11 @@ public class ActivityController {
                   if (!allowed)
                     throw new ResponseStatusException(
                         HttpStatus.CONFLICT, "Booking is no longer eligible for this action");
+                  if(target.equals("cancelled")) {
+                    db.sql("select set_config('request.booking.cancel_code',:code,true),set_config('request.booking.cancel_explanation',:explanation,true)")
+                      .param("code",reason==null||reason.code()==null?"NOT_SPECIFIED":reason.code())
+                      .param("explanation",reason==null||reason.explanation()==null?"":reason.explanation().trim()).query().singleRow();
+                  }
                   var evidence = bookingDiagnostics.capture(db, me, row);
                   var changed =
                       DatabaseStep.run(

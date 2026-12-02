@@ -406,6 +406,8 @@ test('M73 and M74 real BFF operations, confidential cases, suppressed analytics 
   for (const route of [
     'operations',
     'operations/booking',
+    'operations/billing',
+    'operations/billing/75300000-0000-0000-0000-000000000001',
     'operations/dispute',
     'operations/report',
     'operations/subscription',
@@ -426,8 +428,61 @@ test('M73 and M74 real BFF operations, confidential cases, suppressed analytics 
     await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
     if (route === 'analytics/executive' || route === 'analytics/growth')
       await expect(page.getByRole('heading', { name: 'Current lifetime inventory' })).toBeVisible();
+    if (route === 'operations/billing') {
+      await expect(page.getByRole('heading', { name: 'Recorded state totals' })).toBeVisible();
+      await expect(
+        page.getByRole('link', { name: '75300000-0000-0000-0000-000000000001' }),
+      ).toBeVisible();
+      await page.getByRole('combobox', { name: 'Minimum operation age' }).selectOption('24');
+      await expect(page.getByText('No matching recorded processing operations.')).toBeVisible();
+      await page.getByRole('combobox', { name: 'Minimum operation age' }).selectOption('0');
+      await expect(
+        page.getByRole('link', { name: '75300000-0000-0000-0000-000000000001' }),
+      ).toBeVisible();
+    }
+    if (route === 'analytics/engagement') {
+      await expect(
+        page.getByRole('heading', { name: 'Distinct engagement windows' }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: 'Registration retention and activation' }),
+      ).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Distinct engagement windows' })).toBeVisible();
+    }
     for (const width of [360, 390, 430, 1440]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+      if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) {
+        console.log(
+          'Visible text overflow',
+          await page.evaluate(() =>
+            Array.from(document.querySelectorAll('main p,main li,main h1,main h2,main h3'))
+              .filter((e) => e.scrollWidth > e.clientWidth)
+              .map((e) => ({
+                tag: e.tagName,
+                className: e.className,
+                client: e.clientWidth,
+                scroll: e.scrollWidth,
+                textLength: e.textContent?.length,
+              })),
+          ),
+        );
+        console.log(
+          'Overflow diagnostics',
+          route,
+          width,
+          await page.evaluate(() =>
+            Array.from(document.querySelectorAll('main,main *'))
+              .map((e) => ({
+                tag: e.tagName,
+                className: e.className,
+                width: e.getBoundingClientRect().width,
+                right: e.getBoundingClientRect().right,
+              }))
+              .filter((e) => e.right > innerWidth && e.width > 0)
+              .slice(0, 18),
+          ),
+        );
+      }
       await expect
         .poll(
           () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
@@ -562,4 +617,126 @@ test('M73 and M74 real BFF operations, confidential cases, suppressed analytics 
     ),
   ).toBe(403);
   await context.close();
+
+  // Reuse the existing MFA session without weakening authentication budgets.
+  const id = await page.evaluate(async (owner) => {
+    async function command(path: string, method: string, input: object) {
+      const response = await fetch('/api/backend/' + path, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+      if (!response.ok) throw new Error('Synthetic support command failed: ' + response.status);
+      return response.json();
+    }
+    const row = await command('operations/cases', 'POST', {
+      request_key: crypto.randomUUID(),
+      category: 'user',
+      resource_id: owner,
+      priority: 'URGENT',
+    });
+    await command(`operations/cases/${row.id}`, 'PATCH', {
+      version: 1,
+      status: 'ASSIGNED',
+      assigned_to: '00000000-0000-0000-0000-000000000031',
+      priority: 'URGENT',
+    });
+    await command(`operations/cases/${row.id}/notes`, 'POST', {
+      request_key: crypto.randomUUID(),
+      note: 'Synthetic confidential analysis excluded from owner responses',
+    });
+    return row.id;
+  }, u(2));
+  await page.goto('/support/' + id);
+  await expect(
+    page.getByRole('heading', { name: 'Support SLA and participant conversation' }),
+  ).toBeVisible();
+  await page
+    .getByLabel('Participant-visible support reply', { exact: true })
+    .fill('Synthetic human reply visible only to the case owner');
+  await page.getByRole('button', { name: 'Review participant reply' }).click();
+  const sentReply = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      response.url().endsWith(`/operations/cases/${id}/messages`),
+  );
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Send support reply', exact: true })
+    .click();
+  expect((await sentReply).status()).toBe(200);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(
+    page
+      .getByRole('listitem')
+      .filter({ hasText: 'Synthetic human reply visible only to the case owner' }),
+  ).toBeVisible();
+  const ownerLogin = await page.request.post('http://127.0.0.1:19198/auth/v1/token', {
+    data: { email: 'support-owner@example.test', password: 'local-fixture-only' },
+  });
+  const owner = await ownerLogin.json();
+  const endpoint = `http://127.0.0.1:19180/api/v1/support/cases/${id}`;
+  const messages = await page.request.get(endpoint + '/messages', {
+    headers: { Authorization: 'Bearer ' + owner.access_token },
+  });
+  expect(messages.ok()).toBe(true);
+  const visible = await messages.text();
+  expect(visible).toContain('Synthetic human reply');
+  expect(visible).not.toContain('confidential analysis');
+  expect(visible).not.toContain('sender_id');
+  const privacy = await page.request.post(endpoint + '/privacy', {
+    headers: { Authorization: 'Bearer ' + owner.access_token },
+    data: { request_key: crypto.randomUUID(), kind: 'REDACT_CASE_CONTENT' },
+  });
+  expect(privacy.ok()).toBe(true);
+  await page.goto('/operations/privacy');
+  await page.getByLabel('Case UUID', { exact: true }).fill(id);
+  await page.getByRole('button', { name: 'Review case privacy', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Review approval', exact: true })).toBeVisible();
+  expect(await page.getByRole('button', { name: /purge|execute cleanup/i }).count()).toBe(0);
+  for (const width of [360, 390, 430, 1440]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+      .toBe(true);
+    expect(
+      (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations,
+    ).toEqual([]);
+    await page.screenshot({ path: path.join(dir, `support-privacy-${width}.png`), fullPage: true });
+  }
+  await page.goto('/operations/review-queue/report');
+  await expect(
+    page.getByRole('heading', { name: 'Moderation review queue', exact: true }),
+  ).toBeVisible();
+  const reportRow = page
+    .getByRole('row')
+    .filter({ hasText: '73400000-0000-0000-0000-000000000002' });
+  await reportRow.getByRole('button', { name: 'Review coordination' }).click();
+  await page.getByRole('button', { name: 'Create confidential reason case' }).click();
+  await expect(page.getByLabel('Authorized case UUID')).not.toHaveValue('');
+  await page
+    .getByRole('combobox', { name: 'Documented severity', exact: true })
+    .selectOption('CRITICAL');
+  await page
+    .getByLabel('Confidential coordination reason', { exact: true })
+    .fill('Synthetic critical review priority; reported allegation is not a finding.');
+  await page.getByRole('button', { name: 'Review assignment and severity' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Confirm reviewed coordination' })
+    .click();
+  await expect(reportRow.getByText('Critical · Human attention', { exact: true })).toBeVisible();
+  for (const width of [360, 390, 430, 1440]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+      .toBe(true);
+    expect(
+      (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations,
+    ).toEqual([]);
+    await page.screenshot({
+      path: path.join(dir, `moderation-coordination-${width}.png`),
+      fullPage: true,
+    });
+  }
 });
