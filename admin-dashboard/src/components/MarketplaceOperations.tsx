@@ -640,6 +640,7 @@ export function OperationsOverview() {
     support_authorized: boolean;
     numeric: Record<string, number | null>;
     counter_precision: string;
+    enforcement_inventory_scope: string;
     counter_observed_at: string;
     overdue: { id: string; status: string; priority: string; started_at: string }[];
     upcoming: { id: string; status: string; scheduled_date: string }[];
@@ -680,8 +681,9 @@ export function OperationsOverview() {
         </div>
         <p>
           Current source states, all creation dates. Upcoming bookings use scheduled-date filters.
-          SLA overdue counts are unconfigured; provider reconciliation failures and scheduler
-          failures are unavailable without durable source records.
+          SLA counts use the approved versioned internal targets and recorded case history. Billing
+          reconciliation has a separate finance-only workspace. Health telemetry identifies
+          process-local observations and unavailable cross-replica metrics explicitly.
         </p>
       </section>
       {workload.data?.numeric && (
@@ -689,6 +691,7 @@ export function OperationsOverview() {
           <h2>Operational alert counts</h2>
           <p>{workload.data.counter_precision}</p>
           <p>Observed {workload.data.counter_observed_at}</p>
+          <p>{workload.data.enforcement_inventory_scope}</p>
           <div className="ops-grid">
             {Object.entries(workload.data.numeric)
               .filter(([, value]) => value !== null)
@@ -696,6 +699,31 @@ export function OperationsOverview() {
                 <div className="card" key={name}>
                   <p className="eyebrow">{name.replaceAll('_', ' ')}</p>
                   <strong>{value}</strong>
+                  {[
+                    'active_restrictions',
+                    'temporary_suspensions',
+                    'permanent_suspensions',
+                  ].includes(name) && (
+                    <p>
+                      <Link className="underline" href="/users">
+                        Review restrictions
+                      </Link>
+                    </p>
+                  )}
+                  {['pending_appeals', 'overdue_appeals'].includes(name) && (
+                    <p>
+                      <Link className="underline" href="/account-queues">
+                        Review appeal queue
+                      </Link>
+                    </p>
+                  )}
+                  {name === 'pending_permanent_approvals' && (
+                    <p>
+                      <Link className="underline" href="/account-queues">
+                        Review permanent proposals
+                      </Link>
+                    </p>
+                  )}
                 </div>
               ))}
           </div>

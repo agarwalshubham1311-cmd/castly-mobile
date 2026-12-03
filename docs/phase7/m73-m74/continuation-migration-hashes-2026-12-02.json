@@ -1,0 +1,62 @@
+{
+  "historical_checkpoint": "d60bf27384e94c4d2d2ca7a887cb1c522a60b5ce",
+  "historical_migrations_unchanged": 40,
+  "forward_order": [
+    {
+      "file": "supabase/migrations/20261130100000_support_policy_and_messages.sql",
+      "sha256": "2e7ffcd74383c03bdb1572e10fdfaf2a6adaa7ac06bdf15e7c6b3c6745c99807"
+    },
+    {
+      "file": "supabase/migrations/20261130110000_support_retention.sql",
+      "sha256": "6c28116d813149a9f110a612cd78dc08eacb25fbe91aa697236c89aaecd2abc1"
+    },
+    {
+      "file": "supabase/migrations/20261130120000_booking_transition_facts.sql",
+      "sha256": "08d1177f792c7cd6da465dce53c0572cb5549de994f4d089f603bd3221daf445"
+    },
+    {
+      "file": "supabase/migrations/20261130130000_operational_age_and_failures.sql",
+      "sha256": "cceecd7dc33c2e0c2a806dca4ca6d12cd3e5057df3363b41c649d409aec52dbb"
+    },
+    {
+      "file": "supabase/migrations/20261130140000_review_queue_coordination.sql",
+      "sha256": "154bcfbec6047d16f1feb7e73fe0c47e11022aaa35bff5600dcc2ba140eb35e9"
+    },
+    {
+      "file": "supabase/migrations/20261130150000_bounded_operational_counters.sql",
+      "sha256": "52b50c9b3a0bdf48b04664a57c0a635700dc46ae9d048f108362cff35f7e5cfa"
+    },
+    {
+      "file": "supabase/migrations/20261130160000_distinct_engagement_windows.sql",
+      "sha256": "f39ea14df1171a3394aec591a8378fa59d03769696d892c71b1ee67eb50761e3"
+    },
+    {
+      "file": "supabase/migrations/20261130170000_prospective_registration_retention.sql",
+      "sha256": "5b05d0ffe8f1355129ae92bcdbc69f74aa0e672eda74a0519b4a02b64f27daca"
+    },
+    {
+      "file": "supabase/migrations/20261202100000_billing_processing_ledger.sql",
+      "sha256": "fd009cec3c33a1db1943076a39b80499cd6579ea10e457a9174ce51e7e4d407c"
+    },
+    {
+      "file": "supabase/migrations/20261202110000_membership_provenance.sql",
+      "sha256": "bbdfc06dea0b20fe776d35e7a7d5f6aeecd2ebd5c64a8877f766fa4a815d8854"
+    },
+    {
+      "file": "supabase/migrations/20261202120000_billing_case_coordination.sql",
+      "sha256": "513709c4d5908fbcfa09f966d1454c07e4d165d1c6e0e2e591bcdbb4ae98ea50"
+    },
+    {
+      "file": "supabase/migrations/20261202130000_billing_issue_projection.sql",
+      "sha256": "ee3ec9b506bcc3fc89274505c9ebec01ee4194d635c870d06383153634c8a2c9"
+    },
+    {
+      "file": "supabase/migrations/20261202140000_marketplace_supply_projection.sql",
+      "sha256": "ba3f7e834ceb04c0bbba78444fc5aa5bea3e7e3e8f9918e16066ed09493f8af8"
+    },
+    {
+      "file": "supabase/migrations/20261202150000_enforcement_operational_inventory.sql",
+      "sha256": "45ab1a7626629e5e5e9ac1722b759ba0654d5129514fadb379e4a3431266f4a5"
+    }
+  ]
+}

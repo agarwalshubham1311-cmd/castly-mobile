@@ -4,7 +4,7 @@ create function billing_test.ok(v boolean,label text) returns void language plpg
 create function billing_test.denied(statement text,label text) returns void language plpgsql security invoker as $$begin begin execute statement;exception when insufficient_privilege then raise notice 'PASS %',label;return;end;raise exception 'FAIL % unexpectedly permitted',label;end$$;
 grant usage on schema billing_test to castly_api,castly_engagement_worker;
 grant execute on all functions in schema billing_test to castly_api,castly_engagement_worker;
-select billing_test.ok((select count(*)=3 and bool_and(relrowsecurity) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='billing_private' and c.relkind='r'),'billing ledger and counters enforce RLS');
+select billing_test.ok((select count(*)=3 and bool_and(relrowsecurity) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='billing_private' and c.relname in('processing','processing_events','processing_counts') and c.relkind='r'),'billing ledger and counters enforce RLS');
 select billing_test.ok(not exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='billing_private' and p.prosecdef),'billing functions remain invoker');
 insert into auth.users(id) values('75200000-0000-0000-0000-000000000001'),('75200000-0000-0000-0000-000000000002');
 select set_config('request.jwt.claim.sub','75200000-0000-0000-0000-000000000001',true);

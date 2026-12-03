@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class OperationsService {
+  @org.springframework.beans.factory.annotation.Value("${castly.admin.enforcement-enabled:false}") private boolean enforcementEnabled;
   static final UUID ZERO = new UUID(0,0);
   public static String permission(String kind) {
     return switch(kind) {
@@ -61,12 +62,15 @@ public class OperationsService {
     result.put("from",today);result.put("until",today.plusDays(6));result.put("timezone","UTC");
     result.put("bookings_authorized",bookings);result.put("support_authorized",support);
     result.put("upcoming",bookings ? rows(db.sql("select id,status,scheduled_date from admin_private.ops_records where kind='booking' and status='accepted' and scheduled_date between :from and :until order by scheduled_date,id limit 25").param("from",today).param("until",today.plusDays(6))) : List.of());
-    result.put("unassigned",support ? rows(db.sql("select id,status,priority,created_at from admin_private.support_cases where category<>'investigation' and assigned_to is null and status not in('RESOLVED','CLOSED') order by id limit 25")) : List.of());
+    result.put("unassigned",support ? rows(db.sql("select id,status,priority,created_at from admin_private.support_cases where category not in('investigation','billing') and assigned_to is null and status not in('RESOLVED','CLOSED') order by id limit 25")) : List.of());
     var numeric=new LinkedHashMap<String,Object>();
     numeric.put("upcoming_accepted",bookings?db.sql("select coalesce(sum(value),0) from operations_private.booking_days where day between :from and :until").param("from",today).param("until",today.plusDays(6)).query(Long.class).single():null);
     for(String counter:List.of("overdue","unassigned","critical","unknown_history"))numeric.put(counter+"_cases",support?db.sql("select operations_private.prefix_count(:scope,statement_timestamp())").param("scope","case."+counter).query(Long.class).single():null);
     boolean investigations=db.sql("select private.admin_permission('trust.investigate')").query(Boolean.class).single();
     for(String counter:List.of("overdue","unassigned","critical","unknown_history"))numeric.put(counter+"_investigations",investigations?db.sql("select operations_private.prefix_count(:scope,statement_timestamp())").param("scope","investigation."+counter).query(Long.class).single():null);
+    for(String metric:List.of("active_restrictions","temporary_suspensions","permanent_suspensions","pending_appeals","overdue_appeals","pending_permanent_approvals"))numeric.put(metric,null);
+    if(enforcementEnabled)for(var count:rows(db.sql("select metric,case when private.admin_permission(operations_private.enforcement_metric_permission(metric)) then operations_private.enforcement_count(metric,statement_timestamp()) end as value from unnest(array['active_restrictions','temporary_suspensions','permanent_suspensions','pending_appeals','overdue_appeals','pending_permanent_approvals']) as m(metric)")))numeric.put(count.get("metric").toString(),count.get("value"));
+    result.put("enforcement_inventory_scope","Current effective restriction inventory, not historical decisions; enforcement metrics share one SQL observation snapshot. Temporary expiry and overdue-appeal counters use UTC-second time-prefix cells (less than one-second observation lag). Pending appeals include significant-evidence reopen requests; overdue excludes closed/reopen-only requests. Permanent approvals include only PENDING PERMANENT proposals matching the current account version and any required UNDER_REVIEW appeal. Original authority/independence checks still apply at approval. These counts are not automated enforcement.");
     result.put("numeric",numeric);result.put("counter_precision","UTC-second time-prefix counts; deadline rounding delays a newly overdue count by less than one second. Current active states only; recorded breaches persist until resolution. Legacy cases with unrecorded response/pause history are excluded from SLA-overdue counts and shown in unknown-history counts. P0 critical counts include paused cases. No source-table COUNT scans.");
     result.put("counter_observed_at",Instant.now());
     result.put("overdue",support?rows(db.sql("with candidates as ((select c.case_id from support_private.case_clock c join support_private.case_access a using(case_id) where not a.confidential and c.history_complete and c.first_response_at is null and c.status not in('RESOLVED','CLOSED') and c.first_due_at<clock_timestamp() order by c.first_due_at,c.case_id limit 25) union (select c.case_id from support_private.case_clock c join support_private.case_access a using(case_id) where not a.confidential and c.history_complete and c.status not in('RESOLVED','CLOSED') and c.resolved_at is null and c.paused_at is null and c.resolution_due_at<clock_timestamp() order by c.resolution_due_at,c.case_id limit 25) union (select c.case_id from support_private.case_clock c join support_private.case_access a using(case_id) where not a.confidential and c.history_complete and (c.first_breach or c.resolution_breach) and c.status not in('RESOLVED','CLOSED') order by c.case_id limit 25)) select c.case_id as id,c.status,c.priority,c.started_at from candidates x join support_private.case_clock c using(case_id) order by c.started_at,c.case_id limit 25")):List.of());
@@ -76,7 +80,7 @@ public class OperationsService {
   public Page cases(JdbcClient db,UUID after,int limit,String status) { return cases(db,after,limit,status,false); }
   public Page cases(JdbcClient db,UUID after,int limit,String status,boolean investigation) {
     var params=new HashMap<String,Object>();params.put("after",after);params.put("limit",limit+1);
-    String where=" where category"+(investigation?"=":"<>")+"'investigation' and id>:after";
+    String where=" where "+(investigation?"category='investigation'":"category not in('investigation','billing')")+" and id>:after";
     if(!status.isBlank()){where+=" and status=:status";params.put("status",status);}
     return page(rows(db.sql("select id,category,resource_id,priority,status,assigned_to,version,created_at,updated_at,due_at from admin_private.support_cases"+where+" order by id limit :limit").params(params)),limit);
   }

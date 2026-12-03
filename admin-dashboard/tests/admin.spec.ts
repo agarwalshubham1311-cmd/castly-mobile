@@ -407,6 +407,8 @@ test('M73 and M74 real BFF operations, confidential cases, suppressed analytics 
     'operations',
     'operations/booking',
     'operations/billing',
+    'operations/billing/issues',
+    'operations/billing/memberships',
     'operations/billing/75300000-0000-0000-0000-000000000001',
     'operations/dispute',
     'operations/report',
@@ -428,6 +430,69 @@ test('M73 and M74 real BFF operations, confidential cases, suppressed analytics 
     await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
     if (route === 'analytics/executive' || route === 'analytics/growth')
       await expect(page.getByRole('heading', { name: 'Current lifetime inventory' })).toBeVisible();
+    if (route === 'operations/billing/75300000-0000-0000-0000-000000000001') {
+      await page
+        .getByRole('textbox', { name: 'Initial finance finding' })
+        .fill('Synthetic finance-only browser reconciliation finding');
+      await page.getByRole('button', { name: 'Review new reconciliation case' }).click();
+      const created = page.waitForResponse(
+        (r) =>
+          r.request().method() === 'POST' &&
+          r.url().endsWith('/75300000-0000-0000-0000-000000000001/cases'),
+      );
+      await page.getByRole('dialog').getByRole('button', { name: 'Confirm case creation' }).click();
+      expect((await created).status()).toBe(200);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByRole('combobox', { name: 'Coordination status' })).toBeVisible();
+      await page.getByRole('combobox', { name: 'Coordination status' }).selectOption('ASSIGNED');
+      await page
+        .getByRole('combobox', { name: 'Assigned finance reviewer' })
+        .selectOption('00000000-0000-0000-0000-000000000031');
+      await page
+        .getByRole('textbox', { name: 'Coordination finding' })
+        .fill('Synthetic browser assignment preserves provider and entitlement boundaries');
+      await page.getByRole('button', { name: 'Review coordination change' }).click();
+      const changed = page.waitForResponse(
+        (r) => r.request().method() === 'PATCH' && r.url().includes('/operations/billing/cases/'),
+      );
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Confirm coordination change' })
+        .click();
+      expect((await changed).status()).toBe(200);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: 'ASSIGNED · NORMAL' })).toBeVisible();
+    }
+    if (route === 'operations/billing/issues') {
+      await expect(page.getByRole('heading', { name: 'Unresolved billing issues' })).toBeVisible();
+      await expect(
+        page.getByRole('link', { name: '75300000-0000-0000-0000-000000000001' }),
+      ).toBeVisible();
+      await page.getByRole('combobox', { name: 'Minimum unresolved age' }).selectOption('24');
+      await expect(
+        page.getByText('No matching issues in this bounded page.', { exact: false }),
+      ).toBeVisible();
+      await page.getByRole('combobox', { name: 'Minimum unresolved age' }).selectOption('0');
+      await expect(
+        page.getByRole('link', { name: '75300000-0000-0000-0000-000000000001' }),
+      ).toBeVisible();
+    }
+    if (route === 'operations/billing/memberships') {
+      await expect(page.getByRole('heading', { name: 'Membership provenance' })).toBeVisible();
+      await expect(
+        page.getByText('PAID_VERIFIED: no verified charge/settlement relationship installed', {
+          exact: true,
+        }),
+      ).toBeVisible();
+      await page.getByRole('combobox', { name: 'Classification' }).selectOption('PAID_VERIFIED');
+      await expect(
+        page.getByText('No matching source-backed grants.', { exact: false }),
+      ).toBeVisible();
+      await page.getByRole('combobox', { name: 'Classification' }).selectOption('UNKNOWN');
+      await expect(
+        page.getByRole('cell', { name: 'NO_VERIFIED_CLASSIFICATION', exact: true }).first(),
+      ).toBeVisible();
+    }
     if (route === 'operations/billing') {
       await expect(page.getByRole('heading', { name: 'Recorded state totals' })).toBeVisible();
       await expect(

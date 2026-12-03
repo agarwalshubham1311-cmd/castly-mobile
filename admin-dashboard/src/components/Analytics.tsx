@@ -6,6 +6,7 @@ import {
   type AnalyticsReport,
   type MetricCell,
   type RequestCohort,
+  type SupplyDemand,
 } from '@/lib/operations';
 import { useAdmin } from './AdminShell';
 import { useResource } from './UserManagement';
@@ -355,6 +356,18 @@ export function AnalyticsDashboard({
                   label="Selected request cohort"
                 />
               )}
+              {result.data.supply_demand && (
+                <SupplyDemandTable
+                  report={result.data.supply_demand}
+                  label="Selected request demand / current supply"
+                />
+              )}
+              {result.data.previous_supply_demand && (
+                <SupplyDemandTable
+                  report={result.data.previous_supply_demand}
+                  label="Previous request demand / current supply"
+                />
+              )}
               {result.data.previous_request_cohort && (
                 <BookingCohort
                   report={result.data.previous_request_cohort}
@@ -581,6 +594,53 @@ function BookingCohort({ report, label }: { report: RequestCohort; label: string
             </table>
           </div>
         </>
+      )}
+    </section>
+  );
+}
+
+function SupplyDemandTable({ report, label }: { report: SupplyDemand; label: string }) {
+  return (
+    <section className="card ops-prose">
+      <h2>{label}</h2>
+      <p>
+        {report.status} · {report.reason}
+      </p>
+      <p>{report.definition}</p>
+      <p>{report.provenance}</p>
+      <p>{report.privacy}</p>
+      {report.snapshot_at && <p>Current stock observed {report.snapshot_at}</p>}
+      {report.rows.length > 0 ? (
+        <div className="table-scroll" role="region" aria-label={label} tabIndex={0}>
+          <table className="ops-table">
+            <caption>Privacy-qualified public category and region demand intensity</caption>
+            <thead>
+              <tr>
+                <th scope="col">Dimension</th>
+                <th scope="col">Public label</th>
+                <th scope="col">Current eligible published talent</th>
+                <th scope="col">Cohort requests</th>
+                <th scope="col">Requests / current talent</th>
+              </tr>
+            </thead>
+            <tbody>
+              {report.rows.map((row) => (
+                <tr key={row.dimension + row.label}>
+                  <th scope="row">{row.dimension}</th>
+                  <td>{row.label}</td>
+                  <td>{row.current_published_talent}</td>
+                  <td>{row.cohort_requests}</td>
+                  <td>{row.requests_per_current_talent}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p>
+          No publishable dimension cells. Empty and suppressed populations are intentionally
+          indistinguishable.
+        </p>
       )}
     </section>
   );

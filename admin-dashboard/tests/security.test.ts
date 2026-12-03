@@ -224,6 +224,9 @@ test('source review proxy preserves narrow verbs and bounded queue cursors', () 
 test('billing metadata proxy permits reads and denies provider replay or overrides', () => {
   const id = '00000000-0000-0000-0000-000000000001';
   assert.equal(allowedBackend('GET', 'operations/billing'), true);
+  assert.equal(allowedBackend('GET', 'operations/billing/memberships'), true);
+  assert.equal(allowedBackend('GET', 'operations/billing/issues'), true);
+  assert.equal(allowedBackend('POST', 'operations/billing/memberships'), false);
   assert.equal(allowedBackend('GET', `operations/billing/${id}`), true);
   for (const method of ['POST', 'PATCH', 'DELETE']) {
     assert.equal(allowedBackend(method, 'operations/billing'), false);
@@ -246,4 +249,22 @@ test('billing metadata proxy permits reads and denies provider replay or overrid
     '24',
   );
   assert.throws(() => cleanQuery(new URLSearchParams({ purchase_token: 'Never forwarded' })));
+});
+
+test('finance case proxy permits scoped coordination without provider authority', () => {
+  const id = '00000000-0000-0000-0000-000000000001';
+  for (const path of [
+    `operations/billing/${id}/cases`,
+    `operations/billing/cases/${id}`,
+    'operations/billing/eligible-staff',
+  ])
+    assert.equal(allowedBackend('GET', path), true);
+  assert.equal(allowedBackend('POST', `operations/billing/${id}/cases`), true);
+  assert.equal(allowedBackend('PATCH', `operations/billing/cases/${id}`), true);
+  for (const command of ['refund', 'replay', 'grant', 'delete'])
+    for (const method of ['POST', 'PATCH', 'DELETE'])
+      assert.equal(allowedBackend(method, `operations/billing/${id}/${command}`), false);
+  assert.equal(allowedBackend('DELETE', `operations/billing/cases/${id}`), false);
+  assert.equal(allowedBackend('GET', `operations/billing/cases/${id}/notes`), true);
+  assert.equal(allowedBackend('POST', `operations/billing/cases/${id}/notes`), false);
 });

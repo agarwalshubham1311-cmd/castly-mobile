@@ -130,6 +130,11 @@ for (const withOldRpcs of [false, true]) {
   file(db, 'migrations/20261130160000_distinct_engagement_windows.sql');
   file(db, 'migrations/20261130170000_prospective_registration_retention.sql');
   file(db, 'migrations/20261202100000_billing_processing_ledger.sql');
+  file(db, 'migrations/20261202110000_membership_provenance.sql');
+  file(db, 'migrations/20261202120000_billing_case_coordination.sql');
+  file(db, 'migrations/20261202130000_billing_issue_projection.sql');
+  file(db, 'migrations/20261202140000_marketplace_supply_projection.sql');
+  file(db, 'migrations/20261202150000_enforcement_operational_inventory.sql');
   file(db, 'tests/admin-operations-analytics.sql');
   file(db, 'tests/support-privacy.sql');
   file(db, 'tests/operational-telemetry.sql');
@@ -138,6 +143,11 @@ for (const withOldRpcs of [false, true]) {
   file(db, 'tests/engagement-windows.sql');
   file(db, 'tests/registration-retention.sql');
   file(db, 'tests/billing-processing.sql');
+  file(db, 'tests/membership-provenance.sql');
+  file(db, 'tests/billing-cases.sql');
+  file(db, 'tests/billing-issues.sql');
+  file(db, 'tests/marketplace-supply.sql');
+  file(db, 'tests/enforcement-inventory.sql');
   console.log(`PASS ${db}: inventory, refusal gates, preparation preserving legacy M1, API/RLS/Storage actors, cutover, data and ledger preservation`);
 }
 console.log(`PASS reconciliation scenarios: ${assertions} SQL assertions/catalog gates on disposable PostgreSQL; no hosted database contacted.`);

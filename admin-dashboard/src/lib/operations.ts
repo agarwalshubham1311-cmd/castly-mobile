@@ -109,7 +109,24 @@ export interface EngagementWindowReport {
     snapshot_at: string;
   }[];
 }
+export interface SupplyDemand {
+  status: 'AVAILABLE' | 'EMPTY_OR_SUPPRESSED' | 'UNAVAILABLE';
+  reason?: string;
+  definition: string;
+  provenance: string;
+  snapshot_at?: string;
+  privacy?: string;
+  rows: {
+    dimension: string;
+    label: string;
+    current_published_talent: number;
+    cohort_requests: number;
+    requests_per_current_talent: number;
+  }[];
+}
 export interface AnalyticsReport {
+  supply_demand?: SupplyDemand;
+  previous_supply_demand?: SupplyDemand;
   engagement_windows?: EngagementWindowReport;
   registration_retention?: {
     definition_version: number;

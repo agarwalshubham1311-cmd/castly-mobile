@@ -122,8 +122,9 @@ class AdminApiTest {
   void fixture() throws Exception {
     owner(
         "truncate"
-            + " enforcement_private.accounts,enforcement_private.capabilities,enforcement_private.decisions,enforcement_private.notes,enforcement_private.proposals,enforcement_private.appeals,enforcement_private.commands,enforcement_private.events,enforcement_private.notices"
+            + " operations_private.enforcement_points,operations_private.enforcement_cells,enforcement_private.accounts,enforcement_private.capabilities,enforcement_private.decisions,enforcement_private.notes,enforcement_private.proposals,enforcement_private.appeals,enforcement_private.commands,enforcement_private.events,enforcement_private.notices"
             + " restart identity cascade;");
+    owner("update marketplace_private.supply_facts set hidden_until='-infinity';");
     owner(Files.readString(Path.of("scripts/admin-test-fixtures.sql")));
   }
 
@@ -2262,6 +2263,58 @@ class AdminApiTest {
     call("GET","/analytics/marketplace?from=2001-01-01&until=2001-01-01",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.request_cohort.status").value("EMPTY"));
   }
 
+  @Test void marketplaceSupplyUsesCurrentPublicStockRestrictionsExpiryMovesAndSuppression() throws Exception {
+    String analyst=login(34),support=login(33),finance=login(35);
+    owner("insert into auth.users(id) select ('75700000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid from generate_series(1,9)i;update public.users set primary_role='talent' where id::text like '75700000-%';insert into public.talent_profiles(id,display_name,category_id,city,day_rate,bio,published) select id,'Synthetic supply','actors','Supply Fixture Region',1000,'Synthetic public supply',true from public.users where id::text like '75700000-%';insert into auth.users(id) select ('75800000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid from generate_series(1,8)i;update public.users set primary_role='client' where id::text like '75800000-%';insert into public.bookings(client_id,talent_id,project_type,proposed_date,location,requirements,indicative_budget,created_at) select ('75800000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid,('75700000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid,'Synthetic demand',current_date+1,'Never publish private project address','Private requirements',1000,'2021-04-01' from generate_series(1,8)i;");
+    String path="/analytics/marketplace?from=2021-04-01&until=2021-04-01",cell="$.supply_demand.rows[?(@.label=='Supply Fixture Region')]";
+    String response=call("GET",path,34,analyst,null).andExpect(status().isOk()).andExpect(jsonPath(cell+".current_published_talent").value(org.hamcrest.Matchers.hasItem(9))).andExpect(jsonPath(cell+".cohort_requests").value(org.hamcrest.Matchers.hasItem(8))).andExpect(jsonPath(cell+".requests_per_current_talent").value(org.hamcrest.Matchers.hasItem(0.8889))).andReturn().getResponse().getContentAsString();
+    assertFalse(response.contains("75700000-"));assertFalse(response.contains("75800000-"));assertFalse(response.contains("Never publish private project address"));
+    owner("delete from public.talent_profiles where id='75700000-0000-0000-0000-000000000009';update public.talent_profiles set published=false where id='75700000-0000-0000-0000-000000000001';insert into enforcement_private.capabilities(user_id,denied,until_at,suspended,discovery_until) values('75700000-0000-0000-0000-000000000002',array['discover'],null,true,'infinity');update public.talent_profiles set city='Moved Supply Region' where id='75700000-0000-0000-0000-000000000003';");
+    call("GET",path,34,analyst,null).andExpect(status().isOk()).andExpect(jsonPath(cell+".current_published_talent").value(org.hamcrest.Matchers.hasItem(5))).andExpect(jsonPath(cell+".cohort_requests").value(org.hamcrest.Matchers.hasItem(8))).andExpect(jsonPath("$.supply_demand.rows[?(@.label=='Moved Supply Region')]").isEmpty());
+    owner("update public.talent_profiles set city='Moved Supply Region' where id='75700000-0000-0000-0000-000000000004';");
+    call("GET",path,34,analyst,null).andExpect(status().isOk()).andExpect(jsonPath(cell).isEmpty());
+    owner("update enforcement_private.capabilities set discovery_until=now()-interval '1 second' where user_id='75700000-0000-0000-0000-000000000002';");
+    call("GET",path,34,analyst,null).andExpect(status().isOk()).andExpect(jsonPath(cell+".current_published_talent").value(org.hamcrest.Matchers.hasItem(5)));
+    call("GET",path,33,support,null).andExpect(status().isForbidden());call("GET",path,35,finance,null).andExpect(status().isForbidden());
+    call("GET","/analytics/marketplace?from=2002-01-01&until=2002-01-01",34,analyst,null).andExpect(status().isOk()).andExpect(jsonPath("$.supply_demand.rows.length()").value(0));
+  }
+
+  @Test void enforcementOperationalInventoryUsesEffectiveExpiryCurrentVersionsAndScopedQueues() throws Exception {
+    String manager=login(31),operations=login(36),second=login(39);
+    var suspended=object(accountCommand(31,manager,80,"ENFORCE",enforcementPayload(0,"TEMPORARILY_SUSPENDED",24)).andExpect(status().isOk()));
+    accountCommand(31,manager,81,"ENFORCE",enforcementPayload(0,"RESTRICTED",24)).andExpect(status().isOk());
+    var appeal=object(ownAppeal(80,"APPEAL_SUBMIT",Map.of("decision_id",suspended.get("resource_id"),"statement","Please independently review the synthetic security hold.","evidence_ref","local:inventory-appeal")).andExpect(status().isOk()));
+    call("GET","/operations/workload",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.numeric.active_restrictions").value(2)).andExpect(jsonPath("$.numeric.temporary_suspensions").value(1)).andExpect(jsonPath("$.numeric.permanent_suspensions").value(0)).andExpect(jsonPath("$.numeric.pending_appeals").value(1)).andExpect(jsonPath("$.numeric.overdue_appeals").value(0));
+    owner("update enforcement_private.accounts set until_at=now()-interval '2 seconds' where user_id='"+u(80)+"';update enforcement_private.capabilities set until_at=now()-interval '2 seconds',discovery_until=now()-interval '2 seconds' where user_id='"+u(80)+"';update enforcement_private.appeals set due_at=now()-interval '2 seconds' where id='"+appeal.get("resource_id")+"';");
+    call("GET","/operations/workload",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.numeric.active_restrictions").value(1)).andExpect(jsonPath("$.numeric.temporary_suspensions").value(0)).andExpect(jsonPath("$.numeric.pending_appeals").value(1)).andExpect(jsonPath("$.numeric.overdue_appeals").value(1));
+    var proposed=object(accountCommand(31,manager,82,"PROPOSE",enforcementPayload(0,"PERMANENTLY_SUSPENDED",0)).andExpect(status().isOk()));
+    call("GET","/operations/workload",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.numeric.pending_permanent_approvals").value(1));
+    accountCommand(31,manager,82,"ENFORCE",enforcementPayload(0,"RESTRICTED",24)).andExpect(status().isOk());
+    call("GET","/operations/workload",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.numeric.pending_permanent_approvals").value(0));
+    accountCommand(39,second,82,"APPROVE",Map.of("version",1,"proposal_id",proposed.get("resource_id"))).andExpect(status().isConflict());
+    var current=object(accountCommand(31,manager,83,"PROPOSE",enforcementPayload(0,"PERMANENTLY_SUSPENDED",0)).andExpect(status().isOk()));
+    accountCommand(39,second,83,"APPROVE",Map.of("version",0,"proposal_id",current.get("resource_id"))).andExpect(status().isOk());
+    call("GET","/operations/workload",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.numeric.permanent_suspensions").value(1)).andExpect(jsonPath("$.numeric.pending_permanent_approvals").value(0));
+    call("GET","/operations/workload",36,operations,null).andExpect(status().isOk()).andExpect(jsonPath("$.numeric.active_restrictions").value(3)).andExpect(jsonPath("$.numeric.pending_permanent_approvals").isEmpty());
+  }
+
+  @Test void enforcementInventoryConcurrentSameShardSourcesAndIdempotentCommandsDoNotLoseCounts() throws Exception {
+    String manager=login(31),operations=login(36);var seen=new HashMap<Long,Integer>();int first=0,second=0;
+    for(int target=80;target<=99;target++) {
+      String reference=u(target);long shard=data.as(UUID.fromString(u(1)),db->db.sql("select mod(int8and(hashtextextended(:reference,7316),9223372036854775807),16)").param("reference",reference).query(Long.class).single());
+      if(seen.containsKey(shard)){first=seen.get(shard);second=target;break;}seen.put(shard,target);
+    }
+    assertTrue(first>0,"Twenty synthetic subjects must contain a collision across sixteen shards");
+    int one=first,two=second;String command=UUID.randomUUID().toString();var start=new CountDownLatch(1);
+    try(var pool=Executors.newVirtualThreadPerTaskExecutor()) {
+      var a=pool.submit(()->{assertTrue(start.await(10,TimeUnit.SECONDS));return accountCommand(31,manager,one,"ENFORCE",enforcementPayload(0,"RESTRICTED",24),command).andReturn().getResponse().getStatus();});
+      var b=pool.submit(()->{assertTrue(start.await(10,TimeUnit.SECONDS));return accountCommand(36,operations,two,"ENFORCE",enforcementPayload(0,"RESTRICTED",24)).andReturn().getResponse().getStatus();});
+      start.countDown();assertEquals(200,a.get(20,TimeUnit.SECONDS));assertEquals(200,b.get(20,TimeUnit.SECONDS));
+    }
+    accountCommand(31,manager,one,"ENFORCE",enforcementPayload(0,"RESTRICTED",24),command).andExpect(status().isOk());
+    call("GET","/operations/workload",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.numeric.active_restrictions").value(2));
+  }
+
   @Test void engagementWindowsAreDistinctSuppressedScopedAndWithdrawnTransactionally() throws Exception {
     String analyst=login(34),support=login(33),finance=login(35);
     owner("insert into engagement_private.events(subject_key,day,event) select lpad((i+7500)::text,64,'0'),'2020-09-01','search' from generate_series(1,12)i;insert into engagement_private.events(subject_key,day,event) select lpad((i+7500)::text,64,'0'),'2020-09-07','profile' from generate_series(1,6)i;insert into engagement_private.events(subject_key,day,event) values(lpad('7501',64,'0'),'2020-09-07','save');");
@@ -2329,6 +2382,113 @@ class AdminApiTest {
     call("GET","/operations/billing?state=FORGED",35,finance,null).andExpect(status().isBadRequest());call("GET","/operations/billing?beforeId="+id,35,finance,null).andExpect(status().isBadRequest());
     call("GET","/operations/billing?olderHours=24",35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(0));
     call("POST","/operations/billing/"+id+"/retry",35,finance,"{}").andExpect(status().isNotFound());
+  }
+
+  @Test void membershipProvenanceRequiresFinanceAndDoesNotTurnAccessIntoPaidEvidence() throws Exception {
+    String finance=login(35),analyst=login(34),support=login(33),grant=UUID.randomUUID().toString();
+    owner("insert into public.subscription_grants(id,user_id,entitlement,source,source_key,expires_at) values('"+grant+"','"+u(2)+"','creator_pro','google_play','google:'||repeat('f',64),now()+interval '1 year');");
+    String response=call("GET","/operations/billing/memberships?classification=UNKNOWN",35,finance,null).andExpect(status().isOk())
+      .andExpect(jsonPath("$.items[?(@.grant_id=='"+grant+"')].classification").value(org.hamcrest.Matchers.hasItem("UNKNOWN")))
+      .andExpect(jsonPath("$.unavailable_classifications.length()").value(3)).andReturn().getResponse().getContentAsString();
+    assertFalse(response.contains("user_id"));assertFalse(response.contains("provider_ref"));assertFalse(response.contains("source_key"));
+    call("GET","/operations/billing/memberships",34,analyst,null).andExpect(status().isForbidden());call("GET","/operations/billing/memberships",33,support,null).andExpect(status().isForbidden());
+    call("GET","/operations/billing/memberships?classification=FORGED",35,finance,null).andExpect(status().isBadRequest());
+    call("GET","/operations/billing/memberships?limit=51",35,finance,null).andExpect(status().isBadRequest());
+  }
+
+  String billingOperation(UUID actor){String key=com.castly.subscription.GooglePlayService.hash(UUID.randomUUID().toString()),ref=com.castly.subscription.GooglePlayService.hash("Synthetic reconciliation source");billing.execute(actor,"VERIFY",key,ref,ref,db->true);return data.as(actor,db->{db.sql("select set_config('castly.billing.source','google',true)").query().singleRow();return db.sql("select id::text from billing_private.processing where request_key=:key").param("key",key).query(String.class).single();});}
+  String billingChange(long version,String state,int assignee,UUID key,String note) throws Exception {var body=new LinkedHashMap<String,Object>();body.put("version",version);body.put("source_revision",2);body.put("status",state);body.put("assigned_to",assignee==0?null:u(assignee));body.put("priority","NORMAL");body.put("request_key",key);body.put("note",note);return json.writeValueAsString(body);}
+  @Test void billingCasesReuseConfidentialNotesAndHistoryWithoutExpandingSupportOrTrustAccess() throws Exception {
+    String finance=login(35),support=login(33),moderator=login(32),operation=billingOperation(UUID.fromString(u(2)));UUID key=UUID.randomUUID();
+    String path="/operations/billing/"+operation+"/cases",input=json.writeValueAsString(Map.of("request_key",key,"priority","NORMAL","note","Synthetic finance-only reconciliation investigation"));
+    @SuppressWarnings("unchecked") var created=(Map<String,Object>)object(call("POST",path,35,finance,input).andExpect(status().isOk())).get("record");String id=created.get("id").toString();
+    call("POST",path,35,finance,input).andExpect(status().isOk()).andExpect(jsonPath("$.record.id").value(id));
+    call("POST",path,35,finance,json.writeValueAsString(Map.of("request_key",key,"priority","NORMAL","note","Changed confidential intent must not replace the initial finding"))).andExpect(status().isConflict());
+    call("POST",path,35,finance,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"priority","NORMAL","note","Another active source investigation would be a duplicate"))).andExpect(status().isConflict());
+    String detail="/operations/billing/cases/"+id;
+    call("GET",detail,35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$.notes.length()").value(1)).andExpect(jsonPath("$.clock.first_response_applicable").value(false)).andExpect(jsonPath("$.clock.can_reply").value(false));
+    call("GET",detail,33,support,null).andExpect(status().isForbidden());call("GET",detail,32,moderator,null).andExpect(status().isForbidden());
+    call("GET","/operations/cases/"+id,33,support,null).andExpect(status().isNotFound());call("GET","/operations/cases/"+id+"/sla",33,support,null).andExpect(status().isNotFound());
+    call("POST",path,35,finance,input,"aal2",400).andExpect(status().isForbidden());
+    call("PATCH",detail,35,finance,billingChange(1,"ASSIGNED",33,UUID.randomUUID(),"An ordinary support agent cannot be assigned finance authority")).andExpect(status().isForbidden());
+    call("GET",detail,35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$.notes.length()").value(1)).andExpect(jsonPath("$.record.version").value(1));
+    call("PATCH",detail,35,finance,billingChange(1,"ASSIGNED",35,UUID.randomUUID(),"Finance reviewer explicitly accepts this operational investigation")).andExpect(status().isOk());
+    call("GET","/operations/billing/eligible-staff",35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.user_id=='"+u(35)+"')]").isNotEmpty());
+    call("GET","/operations/billing/eligible-staff",33,support,null).andExpect(status().isForbidden());
+    String manager=login(31);
+    call("GET","/operations/cases",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.id=='"+id+"')]").isEmpty());
+    call("GET","/operations/billing/"+operation+"/cases",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.id=='"+id+"')]").isNotEmpty());
+    for(var step:List.of(Map.entry(2,"IN_PROGRESS"),Map.entry(3,"RESOLVED"),Map.entry(4,"CLOSED"),Map.entry(5,"IN_PROGRESS")))call("PATCH",detail,35,finance,billingChange(step.getKey(),step.getValue(),35,UUID.randomUUID(),"Synthetic coordination transition with no provider or entitlement action")).andExpect(status().isOk());
+    call("GET",detail,35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.version").value(6)).andExpect(jsonPath("$.notes.length()").value(6));
+    call("GET","/operations/billing/"+operation,35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.state").value("SUCCEEDED"));
+  }
+  @Test void billingCaseVersionConflictAndFinanceRevocationPreserveAuditAndIsolation() throws Exception {
+    String manager=login(31),finance=login(35),operation=billingOperation(UUID.fromString(u(2)));String input=json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"priority","URGENT","note","Synthetic concurrency and authority revocation investigation"));
+    @SuppressWarnings("unchecked") var created=(Map<String,Object>)object(call("POST","/operations/billing/"+operation+"/cases",35,finance,input).andExpect(status().isOk())).get("record");String id=created.get("id").toString(),path="/operations/billing/cases/"+id;
+    String change=billingChange(1,"ASSIGNED",35,UUID.randomUUID(),"Concurrent assignment must have exactly one committed authority decision");var start=new CountDownLatch(1);var pool=Executors.newFixedThreadPool(2);
+    try{var a=pool.submit(()->{start.await();return call("PATCH",path,31,manager,change).andReturn().getResponse().getStatus();});var b=pool.submit(()->{start.await();return call("PATCH",path,35,finance,change).andReturn().getResponse().getStatus();});start.countDown();var statuses=new ArrayList<>(List.of(a.get(10,TimeUnit.SECONDS),b.get(10,TimeUnit.SECONDS)));Collections.sort(statuses);assertEquals(List.of(200,409),statuses);}finally{pool.shutdownNow();}
+    call("GET",path,31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.notes.length()").value(2));
+    boolean revoked=false;
+    try{
+      call("PATCH","/principals/"+u(35),31,manager,change("SUPPORT_AGENT","active",1)).andExpect(status().isOk());revoked=true;
+      call("GET",path,31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.assigned_to").isEmpty()).andExpect(jsonPath("$.record.status").value("ESCALATED"));
+      call("GET",path,35,finance,null).andExpect(status().isForbidden());
+      call("GET","/operations/billing/eligible-staff",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.user_id=='"+u(35)+"')]").isEmpty());
+    }finally{if(revoked)call("PATCH","/principals/"+u(35),31,manager,change("FINANCE_ADMIN","active",2)).andExpect(status().isOk());}
+  }
+
+  @SuppressWarnings("unchecked") long unresolvedBilling(String session) throws Exception {var summary=(Map<String,Object>)object(call("GET","/operations/billing",35,session,null).andExpect(status().isOk())).get("issue_summary");return ((Number)summary.get("unresolved_total")).longValue();}
+  void failedBilling(UUID actor,String key,String ref){assertThrows(org.springframework.web.server.ResponseStatusException.class,()->billing.execute(actor,"VERIFY",key,ref,ref,db->{throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,"Synthetic provider failure; no actual transaction");}));}
+  @Test void billingIssuesFenceResolutionAgainstLaterSourceOutcomesAndKeepFailureHistory() throws Exception {
+    UUID actor=UUID.fromString(u(2));String finance=login(35),manager=login(31),key=com.castly.subscription.GooglePlayService.hash(UUID.randomUUID().toString()),ref=com.castly.subscription.GooglePlayService.hash("Synthetic review-version source");long baseline=unresolvedBilling(finance);
+    failedBilling(actor,key,ref);
+    String operation=data.as(actor,db->{db.sql("select set_config('castly.billing.source','google',true)").query().singleRow();return db.sql("select id::text from billing_private.processing where request_key=:key").param("key",key).query(String.class).single();});
+    assertEquals(baseline+1,unresolvedBilling(finance));
+    call("GET","/operations/billing/issues?state=RETRYABLE_FAILURE",35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.id=='"+operation+"')].review_state").value(org.hamcrest.Matchers.hasItem("NEEDS_TRIAGE")));
+    @SuppressWarnings("unchecked") var created=(Map<String,Object>)object(call("POST","/operations/billing/"+operation+"/cases",35,finance,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"priority","NORMAL","note","Synthetic source failure investigation without payment authority"))).andExpect(status().isOk())).get("record");String id=created.get("id").toString(),path="/operations/billing/cases/"+id;
+    call("PATCH",path,35,finance,billingChange(1,"ASSIGNED",35,UUID.randomUUID(),"An eligible finance reviewer accepts the source investigation")).andExpect(status().isOk());
+    call("PATCH",path,35,finance,billingChange(2,"IN_PROGRESS",35,UUID.randomUUID(),"The reviewer investigates minimized source processing observations")).andExpect(status().isOk());
+    failedBilling(actor,key,ref);
+    call("PATCH",path,35,finance,billingChange(3,"RESOLVED",35,UUID.randomUUID(),"A stale source version must not acknowledge an unseen later failure")).andExpect(status().isConflict());
+    call("GET",path,35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$.source_revision").value(4)).andExpect(jsonPath("$.record.version").value(3)).andExpect(jsonPath("$.notes.length()").value(3));
+    var body=json.readValue(billingChange(3,"RESOLVED",35,UUID.randomUUID(),"The current source outcome is reviewed as an administrative finding only"),new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){});body.put("source_revision",4);
+    call("PATCH",path,35,finance,json.writeValueAsString(body)).andExpect(status().isOk());assertEquals(baseline,unresolvedBilling(finance));
+    call("GET","/operations/billing/"+operation,35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.state").value("RETRYABLE_FAILURE"));
+    call("PATCH","/operations/cases/"+id,31,manager,json.writeValueAsString(Map.of("version",4,"status","CLOSED","assigned_to",u(35),"priority","NORMAL"))).andExpect(status().isForbidden());
+    failedBilling(actor,key,ref);assertEquals(baseline+1,unresolvedBilling(finance));
+    call("GET",path,35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.status").value("RESOLVED")).andExpect(jsonPath("$.source_revision").value(6));
+    billing.execute(actor,"VERIFY",key,ref,ref,db->true);assertEquals(baseline,unresolvedBilling(finance));
+    call("GET","/operations/billing/issues?limit=51",35,finance,null).andExpect(status().isBadRequest());
+    call("GET","/operations/billing/issues?afterEpoch=0",35,finance,null).andExpect(status().isBadRequest());
+    call("GET","/operations/billing/issues?kind=FORGED",35,finance,null).andExpect(status().isBadRequest());
+  }
+  @Test void financeNotesRemainRecentMfaScopedAndTuplePaginatedThroughEveryReadRoute() throws Exception {
+    String finance=login(35),manager=login(31),operation=billingOperation(UUID.fromString(u(2)));
+    @SuppressWarnings("unchecked") var created=(Map<String,Object>)object(call("POST","/operations/billing/"+operation+"/cases",35,finance,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"priority","NORMAL","note","Synthetic first confidential finance finding"))).andExpect(status().isOk())).get("record");String id=created.get("id").toString(),path="/operations/billing/cases/"+id;
+    call("PATCH",path,35,finance,billingChange(1,"ASSIGNED",35,UUID.randomUUID(),"Synthetic second confidential finance finding")).andExpect(status().isOk());
+    var first=object(call("GET",path+"/notes?limit=1",35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.has_more").value(true)));
+    @SuppressWarnings("unchecked") var firstItems=(List<Map<String,Object>>)first.get("items");
+    String cursor="?limit=1&before_at="+first.get("next_before_at").toString()+"&before_id="+first.get("next_before_id");
+    var second=object(call("GET",path+"/notes"+cursor,35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.has_more").value(false)));
+    @SuppressWarnings("unchecked") var secondItems=(List<Map<String,Object>>)second.get("items");assertNotEquals(firstItems.getFirst().get("id"),secondItems.getFirst().get("id"));
+    call("GET",path,35,finance,null,"aal2",400).andExpect(status().isForbidden());call("GET",path+"/notes",35,finance,null,"aal2",400).andExpect(status().isForbidden());
+    call("GET","/operations/cases/"+id,31,manager,null,"aal2",400).andExpect(status().isOk()).andExpect(jsonPath("$.notes.length()").value(0));
+    call("GET",path+"/notes?limit=26",35,finance,null).andExpect(status().isBadRequest());
+  }
+
+  @Test void financeFindingPagesEnforceAByteBudgetWithoutLosingUnicodeHistory() throws Exception {
+    String finance=login(35),operation=billingOperation(UUID.fromString(u(2)));
+    @SuppressWarnings("unchecked") var created=(Map<String,Object>)object(call("POST","/operations/billing/"+operation+"/cases",35,finance,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"priority","NORMAL","note","Synthetic initial Unicode budget finding"))).andExpect(status().isOk())).get("record");String id=created.get("id").toString(),path="/operations/billing/cases/"+id;
+    for(int i=1;i<=11;i++)call("PATCH",path,35,finance,billingChange(i,"OPEN",0,UUID.randomUUID(),"Synthetic "+i+" "+"अ".repeat(3950))).andExpect(status().isOk());
+    String cursor="";var seen=new HashSet<String>();int pages=0;
+    do{
+      var response=call("GET",path+"/notes"+cursor,35,finance,null).andExpect(status().isOk());assertTrue(response.andReturn().getResponse().getContentAsByteArray().length<125000);
+      var data=object(response);@SuppressWarnings("unchecked") var notes=(List<Map<String,Object>>)data.get("items");assertFalse(notes.isEmpty());
+      for(var note:notes)assertTrue(seen.add(note.get("id").toString()),"Tuple cursor cannot duplicate findings");pages++;
+      if(!Boolean.TRUE.equals(data.get("has_more")))break;
+      cursor="?before_at="+data.get("next_before_at")+"&before_id="+data.get("next_before_id");assertTrue(pages<5,"Bounded fixture should complete in at most four pages");
+    }while(true);
+    assertEquals(12,seen.size());assertTrue(pages>1,"Byte budget must split long Unicode findings");
   }
 
 }

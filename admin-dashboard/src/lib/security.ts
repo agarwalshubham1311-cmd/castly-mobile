@@ -2,13 +2,13 @@ const uuid = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-
 export function allowedBackend(method: string, path: string) {
   const routes: Record<string, RegExp> = {
     GET: new RegExp(
-      `^(me|principals|sessions|audit|users|users/${uuid}|users/${uuid}/bookings|users/${uuid}/access|account-queues/(appeals|approvals|overdue)|users/verifications|users/verifications/${uuid}|operations/review/queue/(dispute|report)(/${uuid})?|operations/review/(dispute|report)/${uuid}|operations/billing(/${uuid})?|operations/(health|summary|workload|support-policy)|operations/privacy/(cases/${uuid}|runs|dry-run)|operations/directory/(booking|dispute|report|subscription|grant)(/${uuid})?|operations/cases/${uuid}/(sla|messages)|operations/(cases|investigations)(/${uuid})?|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)|analytics/exports/history)$`,
+      `^(me|principals|sessions|audit|users|users/${uuid}|users/${uuid}/bookings|users/${uuid}/access|account-queues/(appeals|approvals|overdue)|users/verifications|users/verifications/${uuid}|operations/review/queue/(dispute|report)(/${uuid})?|operations/review/(dispute|report)/${uuid}|operations/billing/(memberships|eligible-staff|issues)|operations/billing/${uuid}/cases|operations/billing/cases/${uuid}(/notes)?|operations/billing(/${uuid})?|operations/(health|summary|workload|support-policy)|operations/privacy/(cases/${uuid}|runs|dry-run)|operations/directory/(booking|dispute|report|subscription|grant)(/${uuid})?|operations/cases/${uuid}/(sla|messages)|operations/(cases|investigations)(/${uuid})?|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)|analytics/exports/history)$`,
     ),
     POST: new RegExp(
-      `^(sessions|invitations|invitations/activate|users/${uuid}/access|users/verifications/${uuid}/decision|users/verifications/${uuid}/evidence/${uuid}/preview|operations/review/(dispute|report)/${uuid}/decision|operations/review/report/${uuid}/target-evidence|operations/review/dispute/${uuid}/evidence/${uuid}/preview|operations/support-policy|operations/privacy/(cases/${uuid}/holds|holds/${uuid}/release|requests/${uuid}/decision)|operations/cases/${uuid}/(messages|read|owner|staff)|operations/(cases|investigations)|operations/(cases|investigations)/${uuid}/notes|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)/export)$`,
+      `^(operations/billing/${uuid}/cases|sessions|invitations|invitations/activate|users/${uuid}/access|users/verifications/${uuid}/decision|users/verifications/${uuid}/evidence/${uuid}/preview|operations/review/(dispute|report)/${uuid}/decision|operations/review/report/${uuid}/target-evidence|operations/review/dispute/${uuid}/evidence/${uuid}/preview|operations/support-policy|operations/privacy/(cases/${uuid}/holds|holds/${uuid}/release|requests/${uuid}/decision)|operations/cases/${uuid}/(messages|read|owner|staff)|operations/(cases|investigations)|operations/(cases|investigations)/${uuid}/notes|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)/export)$`,
     ),
     PATCH: new RegExp(
-      `^(operations/review/queue/(dispute|report)/${uuid}|principals/${uuid}|operations/(cases|investigations)/${uuid})$`,
+      `^(operations/billing/cases/${uuid}|operations/review/queue/(dispute|report)/${uuid}|principals/${uuid}|operations/(cases|investigations)/${uuid})$`,
     ),
     DELETE: new RegExp(`^sessions/${uuid}$`),
   };
@@ -64,6 +64,10 @@ export function cleanQuery(query: URLSearchParams) {
         'olderHours',
         'beforeAt',
         'beforeId',
+        'classification',
+        'afterEpoch',
+        'afterOpened',
+        'afterId',
       ].includes(key) ||
       value.length > (key === 'q' ? 80 : 50)
     )

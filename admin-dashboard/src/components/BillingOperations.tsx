@@ -1,6 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
+import { BillingCases } from './BillingCases';
+import { BillingIssueOverview, type IssueSummary } from './BillingIssues';
 import { useAdmin } from './AdminShell';
 import { useResource } from './UserManagement';
 interface ProcessingRecord {
@@ -16,6 +18,9 @@ interface ProcessingRecord {
   provider_reference: string;
 }
 interface Directory {
+  issue_summary: IssueSummary;
+  case_workload: Record<string, number>;
+  case_totals: { status: string; value: number; updated_at: string }[];
   items: ProcessingRecord[];
   next_before_at: string | null;
   next_before_id: string | null;
@@ -48,6 +53,10 @@ export function BillingOperations({ id }: { id?: string }) {
       <p>
         Minimized processing observations. Active access does not prove paid membership. No provider
         replay, entitlement override or refund controls are available here.
+      </p>
+      <p>
+        <Link href="/operations/billing/memberships">Membership provenance</Link> ·{' '}
+        <Link href="/operations/billing/issues">Unresolved billing issues</Link>
       </p>
       {!allowed ? (
         <p role="alert">Finance permission required or billing operations disabled.</p>
@@ -123,6 +132,22 @@ export function BillingOperations({ id }: { id?: string }) {
           )}
           {listing.data && !id && (
             <>
+              <BillingIssueOverview value={listing.data.issue_summary} />
+              <section className="card ops-prose">
+                <h2>Finance case workload</h2>
+                <div className="ops-grid">
+                  {Object.entries(listing.data.case_workload).map(([key, value]) => (
+                    <div key={key}>
+                      <h3>{key.replaceAll('_', ' ')}</h3>
+                      <p>{value}</p>
+                    </div>
+                  ))}
+                </div>
+                <p>
+                  Exact current case counters. Recorded processing outcomes and administrative
+                  resolutions are separate.
+                </p>
+              </section>
               <section className="card">
                 <h2>Recorded state totals</h2>
                 <p>{listing.data.counter_scope}</p>
@@ -199,6 +224,7 @@ export function BillingOperations({ id }: { id?: string }) {
               </section>
             </>
           )}
+          {detail.data && id && <BillingCases key={me.user_id + '/' + id} operation={id} />}
           {detail.data && id && (
             <section className="card">
               <h2>

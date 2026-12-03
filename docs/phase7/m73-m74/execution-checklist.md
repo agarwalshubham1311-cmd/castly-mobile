@@ -8,7 +8,7 @@ Updated 2 December 2026 (Asia/Calcutta). Branch `feat/m7.3-m7.4-marketplace-oper
 - [x] Confirmed eight pending 30 November forward migrations and new support, review, booking-cohort, distinct-window and prospective-retention implementation remain present.
 - [x] Confirmed prior temporary validation logs were lost when the execution environment disconnected. Earlier reported targeted passes are historical evidence, not final acceptance.
 - [x] Re-established fresh/reconciled baseline: each passed 275 Java tests, zero failures/errors/skips.
-- [ ] Commit preserved implementation and tested billing foundation locally.
+- [x] Committed preserved implementation and tested billing foundation locally at `d60bf27384e94c4d2d2ca7a887cb1c522a60b5ce`.
 
 Persistent validation output: `/workspace/castly-validation/m734-2026-12-02/`. Database-resetting Maven/browser/mobile Spring suites must run sequentially. Disposable policy/reconciliation databases are separate. Never report an unfinished invocation as passing.
 
@@ -55,3 +55,24 @@ Next: finish ledger regressions/reconciled checks, checkpoint locally, then bill
 - Real browser run: first five M7.1/M7.2 scenarios pass; M7.3/M7.4 scenario found engagement text/table overflow at 360px. Responsive table/prose changes are in progress; original overflow assertion is preserved. Do not report the expanded browser suite as passed until its result is recorded.
 
 No milestone is complete at this checkpoint. Continue independent remaining work; do not publish or deploy.
+
+## Subsequent billing and supply implementation
+
+Read `billing-and-supply-checkpoint-2026-12-02.md` for the current contracts and exact validation scope. Added confidential finance cases/notes with source-revision CAS, durable issue queue, explicit membership provenance, and current public supply/request-cohort demand views. General support listing now excludes finance cases even for multi-role administrators. Targeted supply/isolation **4 passed**; full fresh billing checkpoint **288 passed** before supply. SQL supply and admin type/lint/format/build passed. Latest real browser/reconciled executions require their actual completed results. Do not mark complete until all remaining master-specification tasks above and final regression/artifacts are done.
+
+## Effective enforcement inventory follow-up
+
+- Added forward `20261202150000_enforcement_operational_inventory.sql`: source-only 16-shard/time-prefix current restrictions, expiry, pending/overdue appeals, current-version permanent proposals. No M7.2 decisions or policies changed. Scoped fields are null when unauthorized/disabled; one SQL snapshot for enforcement counts.
+- Actual command/appeal/dual-approval + supply targeted **2 passed**. Source-only/finance-denial/rollback/idempotent-observation SQL tests passed. Expanded SQL reconciliation **1,080 gates passed**. Full fresh current checkpoint **292 passed** before the additional same-shard concurrent-source regression was added. Read exact later logs before final acceptance.
+- Accessibility rerun found color-only inline billing link; now underlined. Original Axe assertions retained. Final browser rerun pending.
+- Current audit rechecked: admin **0 findings**, mobile **3 moderate / 0 high / 0 critical**. Compatible upgrade findings remain honestly open.
+
+## 3 December resumed validation and checkpoint
+
+- Same-shard regression failure was in the new fixture SQL: Spring named-parameter parsing treated the bitwise `&9223372036854775807` fragment as a parameter. Replaced it with equivalent PostgreSQL `int8and`/`mod`; no production calculation or assertion changed. Targeted regression **1 passed**.
+- Fresh and reconciled Java 21 `clean verify` each **293 passed**, zero failures/errors/skips (`/workspace/castly-validation/m734-2026-12-03/{fresh,reconciled}-checkpoint.log`). Both include the new same-shard concurrent-source/idempotent-command regression.
+- Latest 2 December real BFF/Spring/PostgreSQL browser run **6 passed**, including responsive/AA checks after underlining the billing issue link; deterministic connected mobile HTTP fixture passed. Admin helper/security **19 passed**; mobile **78 unit + 23 component**; type/lint/build/export checks passed at that checkpoint.
+- Checkpoint PNG gallery verifies **130 images**, of which **112** were captured in the last six-scenario run; earlier images are explicitly labelled. Signature, full pixel decode, nonzero dimensions and SHA-256 verified. Gallery: `artifacts/phase7/m73-m74/checkpoint-gallery-2026-12-02.html`.
+- SQL security **464 PASS notices** and reconciliation **1,080 gates** at the enforcement/supply checkpoint. Forty committed historical migrations remain byte-identical; five forward migrations are reviewed in order, with current hashes. A trailing blank line in the still-uncommitted billing-case forward migration was removed before this checkpoint; no historical migration changed.
+
+Next source-adapter implementation is independent pending work, not included in the above completed full-suite snapshot. Keep any new source files unstaged until their own validation. Continue M7.3/M7.4; do not publish or mark complete.

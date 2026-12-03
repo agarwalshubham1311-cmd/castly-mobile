@@ -4338,4 +4338,13 @@ class BusinessApiTest {
     assertEquals("SUCCEEDED",billingState(actor,key).get("state"));assertEquals(1,((Number)billingState(actor,key).get("attempts")).intValue());
   }
 
+  @Test void approvedFoundingPromotionHasExplicitProspectiveProvenanceWithoutChangingEligibility() throws Exception {
+    UUID creator=UUID.randomUUID(),reviewer=UUID.randomUUID();ownerFixture("insert into auth.users(id) values('"+creator+"'),('"+reviewer+"');update public.users set primary_role='talent' where id='"+creator+"';insert into private.subscription_admins(user_id) values('"+reviewer+"');");
+    UUID claim=UUID.fromString(promotionService.submit(creator,"https://instagram.com/reel/synthetic-"+creator).get("id").toString());
+    promotionService.review(reviewer,claim,true,"Synthetic independent founding promotion approval");
+    promotionService.review(reviewer,claim,true,"Synthetic independent founding promotion approval");
+    ownerFixture("do $$begin if (select count(*) from billing_private.membership_provenance where user_id='"+creator+"' and classification='YEAR_ONE_PROMOTIONAL' and provenance='APPROVED_CAMPAIGN' and campaign_id='founding-year-one-v1' and claim_id='"+claim+"')<>1 then raise exception 'Explicit campaign provenance missing or duplicated';end if;end$$;");
+    assertTrue(data.as(creator,db->db.sql("select exists(select 1 from public.subscription_grants where user_id=:id and source_key=:key and revoked_at is null and expires_at>now())").param("id",creator).param("key","promotion:"+claim).query(Boolean.class).single()).booleanValue());
+  }
+
 }

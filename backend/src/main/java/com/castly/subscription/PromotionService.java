@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class PromotionService {
+  @org.springframework.beans.factory.annotation.Value("${castly.billing.operations-enabled:false}") private boolean provenanceEnabled;
   private final SubscriptionService subscriptions;
   private final SubscriptionRateLimiter limiter;
 
@@ -163,6 +164,7 @@ public class PromotionService {
                       .param("a", actor)
                       .param("id", id));
           if (approve) {
+            if(provenanceEnabled)db.sql("select set_config('castly.membership.campaign','founding-year-one-v1',true)").query().singleRow();
             db.sql(
                     "insert into"
                         + " public.subscription_grants(user_id,entitlement,source,source_key,starts_at,expires_at)"
