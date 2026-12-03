@@ -1067,3 +1067,71 @@ test('booking oversight cancellation filters, scoped restriction observations an
     });
   }
 });
+
+test('effective executive inventory distinguishes reviewed talent, access and unavailable paid membership', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90000);
+  await signin(page, 'executive-review@example.test');
+  await expect(page.getByRole('heading', { name: 'Administrator overview' })).toBeVisible();
+  const dir =
+    process.env.CASTLY_ADMIN_SCREENSHOT_DIR ??
+    path.join(process.cwd(), '../artifacts/phase7/m73-m74/screenshots');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const route of ['executive', 'growth']) {
+    await page.goto(`/analytics/${route}`);
+    await expect(
+      page.getByRole('heading', { name: 'Effective executive inventory', exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Retained registration growth', exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('img', { name: 'Retained registration growth', exact: true }),
+    ).toBeVisible();
+    await page.getByText('Accessible retained registration growth data', { exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Consented activation funnel', exact: true }).first(),
+    ).toBeVisible();
+    const verified = page.getByRole('article').filter({
+      has: page.getByRole('heading', { name: 'effectively verified talent', exact: true }),
+    });
+    await expect(verified.locator('strong')).toHaveText('5');
+    const paid = page.getByRole('article').filter({
+      has: page.getByRole('heading', { name: 'verified paying subscribers', exact: true }),
+    });
+    await expect(paid).toContainText('UNAVAILABLE');
+    await expect(paid.locator('strong')).toHaveText('—');
+    await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
+    for (const [width, height] of [
+      [360, 800],
+      [390, 844],
+      [430, 932],
+      [1440, 1000],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+        .toBe(true);
+      expect(
+        (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations,
+      ).toEqual([]);
+      await page.screenshot({
+        path: path.join(dir, `effective-${route}-${width}.png`),
+        fullPage: true,
+      });
+    }
+  }
+  const context = await browser.newContext();
+  const analyst = await context.newPage();
+  await signin(analyst, 'analyst@example.test');
+  await expect(analyst.getByRole('heading', { name: 'Administrator overview' })).toBeVisible();
+  await analyst.goto('/analytics/executive');
+  const access = analyst
+    .getByRole('article')
+    .filter({ has: analyst.getByRole('heading', { name: 'active creator access', exact: true }) });
+  await expect(access).toContainText('NOT_AUTHORIZED');
+  await expect(access.locator('strong')).toHaveText('—');
+  await context.close();
+});

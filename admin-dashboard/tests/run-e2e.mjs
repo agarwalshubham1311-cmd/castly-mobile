@@ -17,6 +17,7 @@ const groups = {
   sources: 'purpose-scoped investigation',
   reports: 'dedicated report templates',
   booking: 'booking oversight cancellation',
+  executive: 'effective executive inventory',
 };
 const group = process.env.CASTLY_ADMIN_TEST_GROUP;
 if (!group) {
@@ -111,6 +112,7 @@ const fixture = http.createServer(async (req, res) => {
       'source-review@example.test',
       'report-review@example.test',
       'booking-review@example.test',
+      'executive-review@example.test',
     ].includes(body.email)
       ? uid(39)
       : body.email === 'support-owner@example.test'
@@ -275,6 +277,28 @@ try {
       input: fs.readFileSync(path.join(root, 'backend/scripts/m734-browser-fixtures.sql'), 'utf8'),
     },
   );
+  if (group === 'executive')
+    run(
+      'docker',
+      [
+        'exec',
+        '-i',
+        'castly-spring-test-db',
+        'psql',
+        '-U',
+        'postgres',
+        '-d',
+        'castly_spring_test',
+        '-v',
+        'ON_ERROR_STOP=1',
+      ],
+      {
+        input: fs.readFileSync(
+          path.join(root, 'backend/scripts/executive-browser-fixtures.sql'),
+          'utf8',
+        ),
+      },
+    );
   await new Promise((r) => fixture.listen(19198, '127.0.0.1', r));
   const javaLog = fs.openSync(path.join(os.tmpdir(), 'castly-admin-e2e-java.log'), 'w');
   logs.push(javaLog);
@@ -337,6 +361,7 @@ try {
         CASTLY_ADMIN_USERS_ENABLED: 'true',
         CASTLY_ADMIN_OPERATIONS_ENABLED: 'true',
         CASTLY_ADMIN_INVESTIGATION_SOURCES_ENABLED: 'true',
+        CASTLY_ADMIN_EXECUTIVE_INVENTORY_ENABLED: 'true',
         CASTLY_ADMIN_REPORT_TEMPLATES_ENABLED: 'true',
         CASTLY_SUPPORT_ENABLED: 'true',
         CASTLY_BILLING_OPERATIONS_ENABLED: 'true',

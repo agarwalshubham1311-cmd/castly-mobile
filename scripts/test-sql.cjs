@@ -76,4 +76,5 @@ testSQL(fs.readFileSync(path.join(__dirname, '../supabase/tests/marketplace-supp
 testSQL(fs.readFileSync(path.join(__dirname, '../supabase/tests/enforcement-inventory.sql'), 'utf8'));
 testSQL(fs.readFileSync(path.join(__dirname, '../supabase/tests/investigation-source-indexes.sql'), 'utf8'));
 testSQL(fs.readFileSync(path.join(__dirname, '../supabase/tests/dedicated-report-contracts.sql'), 'utf8'));
+testSQL(fs.readFileSync(path.join(__dirname, '../supabase/tests/effective-executive-inventory.sql'), 'utf8'));
 console.log('PASS: migrations and RLS policy tests on PostgreSQL. Test fixtures rolled back.');

@@ -138,6 +138,7 @@ for (const withOldRpcs of [false, true]) {
   file(db, 'migrations/20261203100000_investigation_source_boundaries.sql');
   file(db, 'migrations/20261203110000_dedicated_report_contracts.sql');
   file(db, 'migrations/20261203120000_booking_oversight_filters.sql');
+  file(db, 'migrations/20261203130000_effective_executive_inventory.sql');
   file(db, 'tests/admin-operations-analytics.sql');
   file(db, 'tests/support-privacy.sql');
   file(db, 'tests/operational-telemetry.sql');
@@ -153,6 +154,7 @@ for (const withOldRpcs of [false, true]) {
   file(db, 'tests/enforcement-inventory.sql');
   file(db, 'tests/investigation-source-indexes.sql');
   file(db, 'tests/dedicated-report-contracts.sql');
+  file(db, 'tests/effective-executive-inventory.sql');
   console.log(`PASS ${db}: inventory, refusal gates, preparation preserving legacy M1, API/RLS/Storage actors, cutover, data and ledger preservation`);
 }
 console.log(`PASS reconciliation scenarios: ${assertions} SQL assertions/catalog gates on disposable PostgreSQL; no hosted database contacted.`);

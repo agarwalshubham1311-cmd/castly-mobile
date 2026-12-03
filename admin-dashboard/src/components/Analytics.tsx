@@ -4,6 +4,7 @@ import { api } from '@/lib/client';
 import {
   utcRange,
   type AnalyticsReport,
+  type RegistrationCohortReport,
   type MetricCell,
   type RequestCohort,
   type SupplyDemand,
@@ -12,9 +13,11 @@ import { useAdmin } from './AdminShell';
 import { useResource } from './UserManagement';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ReportTemplateCatalog } from './ReportTemplates';
+import { RegistrationGrowth } from './RegistrationGrowth';
+import { ActivationFunnel } from './ActivationFunnel';
 function MetricTable({ cells, label }: { cells: MetricCell[]; label: string }) {
   return (
-    <div className="table-scroll">
+    <div className="table-scroll" role="region" aria-label={label} tabIndex={0}>
       <table className="ops-table">
         <caption>{label} · UTC reporting day; source-specific definitions</caption>
         <thead>
@@ -38,6 +41,61 @@ function MetricTable({ cells, label }: { cells: MetricCell[]; label: string }) {
       </table>
       {!cells.length && <p>No recorded facts for this reporting period.</p>}
     </div>
+  );
+}
+function RegistrationCohorts({
+  report,
+  label,
+}: {
+  report: RegistrationCohortReport;
+  label: string;
+}) {
+  return (
+    <section className="card ops-prose">
+      <h2>{label}</h2>
+      <p>{report.scope}</p>
+      <p>
+        Compare cohort rates only when availability, maturity and source coverage permit. Different
+        registration periods are different populations.
+      </p>
+      <p>{report.provenance}</p>
+      <p>
+        {report.status} · {report.reason}
+      </p>
+      <ActivationFunnel report={report} />
+      {report.series.length > 0 && (
+        <div className="table-scroll" role="region" aria-label={label} tabIndex={0}>
+          <table className="ops-table">
+            <caption>
+              Consented registration cohorts; maturity and minimum-cell suppression apply separately
+              to every metric. Scroll horizontally on small screens.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Registration UTC day</th>
+                <th scope="col">Metric</th>
+                <th scope="col">Value</th>
+                <th scope="col">Availability and definition</th>
+              </tr>
+            </thead>
+            <tbody>
+              {report.series.flatMap((point) =>
+                Object.entries(point.metrics).map(([key, metric]) => (
+                  <tr key={point.day + key}>
+                    <th scope="row">{point.day}</th>
+                    <td>{key.replaceAll('_', ' ')}</td>
+                    <td>{metric.value ?? '—'}</td>
+                    <td>
+                      {metric.status} · {metric.reason ?? metric.definition}
+                    </td>
+                  </tr>
+                )),
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 export function AnalyticsDashboard({
@@ -192,6 +250,48 @@ export function AnalyticsDashboard({
                   </div>
                 </section>
               )}
+              {result.data.executive_inventory && (
+                <section className="card ops-prose">
+                  <h2>Effective executive inventory</h2>
+                  <p>
+                    {result.data.executive_inventory.status} ·{' '}
+                    {result.data.executive_inventory.observed_at}
+                  </p>
+                  <p>{result.data.executive_inventory.scope}</p>
+                  <p>{result.data.executive_inventory.precision}</p>
+                  <p>{result.data.executive_inventory.provenance}</p>
+                  <div className="ops-grid">
+                    {result.data.executive_inventory.metrics.map((metric) => (
+                      <article className="card" key={metric.metric}>
+                        <h3>{metric.metric.replaceAll('_', ' ').replaceAll('.', ' · ')}</h3>
+                        <p>
+                          <strong className="inventory-value">{metric.value ?? '—'}</strong>
+                          {metric.status}
+                        </p>
+                        <details>
+                          <summary>Definition and availability</summary>
+                          <p>{metric.definition}</p>
+                          <p>{metric.reason}</p>
+                        </details>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              )}
+              {result.data.executive_inventory && (
+                <RegistrationGrowth
+                  cells={result.data.cells}
+                  period={result.data.period}
+                  label="Retained registration growth"
+                />
+              )}
+              {result.data.executive_inventory && result.data.previous_period && (
+                <RegistrationGrowth
+                  cells={result.data.previous_cells}
+                  period={result.data.previous_period}
+                  label="Previous retained registration growth"
+                />
+              )}
               <section className="card ops-prose">
                 <h2>Definitions and freshness</h2>
                 <p>{result.data.semantics}</p>
@@ -254,52 +354,16 @@ export function AnalyticsDashboard({
                 />
               </section>
               {result.data.registration_retention && (
-                <section className="card ops-prose">
-                  <h2>Registration retention and activation</h2>
-                  <p>{result.data.registration_retention.scope}</p>
-                  <p>{result.data.registration_retention.provenance}</p>
-                  <p>
-                    {result.data.registration_retention.status} ·{' '}
-                    {result.data.registration_retention.reason}
-                  </p>
-                  {result.data.registration_retention.series.length > 0 && (
-                    <div
-                      className="table-scroll"
-                      role="region"
-                      aria-label="Registration retention cohorts"
-                      tabIndex={0}
-                    >
-                      <table className="ops-table">
-                        <caption>
-                          Consented registration cohorts; maturity and minimum-cell suppression
-                          apply separately to every metric. Scroll horizontally on small screens.
-                        </caption>
-                        <thead>
-                          <tr>
-                            <th scope="col">Registration UTC day</th>
-                            <th scope="col">Metric</th>
-                            <th scope="col">Value</th>
-                            <th scope="col">Availability and definition</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {result.data.registration_retention.series.flatMap((point) =>
-                            Object.entries(point.metrics).map(([key, metric]) => (
-                              <tr key={point.day + key}>
-                                <th scope="row">{point.day}</th>
-                                <td>{key.replaceAll('_', ' ')}</td>
-                                <td>{metric.value ?? '—'}</td>
-                                <td>
-                                  {metric.status} · {metric.reason ?? metric.definition}
-                                </td>
-                              </tr>
-                            )),
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </section>
+                <RegistrationCohorts
+                  report={result.data.registration_retention}
+                  label="Registration retention and activation"
+                />
+              )}
+              {result.data.previous_registration_retention && (
+                <RegistrationCohorts
+                  report={result.data.previous_registration_retention}
+                  label="Previous registration retention and activation"
+                />
               )}
               {result.data.engagement_windows && (
                 <section className="card ops-prose">

@@ -32,6 +32,7 @@ import org.springframework.test.web.servlet.*;
       "castly.admin.operations-enabled=true",
       "castly.admin.investigation-sources-enabled=true",
       "castly.admin.report-templates-enabled=true",
+      "castly.admin.executive-inventory-enabled=true",
       "castly.billing.operations-enabled=true",
       "castly.support.enabled=true",
       "castly.admin.analytics-enabled=true",
@@ -2676,6 +2677,51 @@ class AdminApiTest {
     owner("delete from admin_private.role_permissions where role='OPERATIONS_ADMIN' and permission='support.read';");
     try {call("GET",path,36,login(36),null).andExpect(status().isOk()).andExpect(jsonPath("$.cases.length()").value(0));}
     finally {owner("insert into admin_private.role_permissions(role,permission) values('OPERATIONS_ADMIN','support.read') on conflict do nothing;");}
+  }
+
+  void executiveInventoryFixture(String prefix) throws Exception {
+    owner("insert into auth.users(id) select ('"+prefix+"00000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid from generate_series(1,5)i;update public.users set primary_role='talent' where id::text like '"+prefix+"00000-%';insert into public.talent_profiles(id,display_name,category_id,city,day_rate,bio,published) select id,'Synthetic executive talent','actors','Public Pune',1000,'Synthetic reviewed facts',true from public.users where id::text like '"+prefix+"00000-%';insert into public.verification_requests(user_id,status,statement,consent_version,expires_at) select id,'VERIFIED','Synthetic verified inventory statement','verification-v1',now()+interval '2 days' from public.users where id::text like '"+prefix+"00000-%';insert into public.creator_verification_badges(user_id,verified_until,portfolio_reviewed,profile_facts) select id,now()+interval '1 day',true,trust_private.review_facts(t) from public.talent_profiles t where id::text like '"+prefix+"00000-%';insert into public.subscription_grants(user_id,entitlement,source,source_key,starts_at,expires_at) select u.id,'creator_pro','legacy','inventory:'||u.id||':'||i,now()-interval '1 day',now()+interval '2 days' from public.users u cross join generate_series(1,2)i where u.id::text like '"+prefix+"00000-%';");
+  }
+  @SuppressWarnings("unchecked") Map<String,Object> inventoryMetric(Map<String,Object> report,String name){
+    var inventory=(Map<String,Object>)report.get("executive_inventory");return ((List<Map<String,Object>>)inventory.get("metrics")).stream().filter(m->m.get("metric").equals(name)).findFirst().orElseThrow();
+  }
+  void assertInventoryMatchesSource(Map<String,Object> metric,String sourceQuery) throws Exception {
+    Object value=metric.get("value");String literal=value==null?"null":((Number)value).toString();
+    owner("do $$declare expected bigint;actual bigint:="+literal+";begin select count(*) into expected from ("+sourceQuery+") facts;if (expected>=5 and actual is distinct from expected) or(expected<5 and actual is not null) then raise exception 'Executive inventory differs from independent source facts';end if;end$$;");
+    if(value==null)assertEquals("SUPPRESSED",metric.get("status"));else assertEquals("AVAILABLE",metric.get("status"));
+  }
+  static final String EFFECTIVE_VERIFIED_SOURCE="select t.id from public.talent_profiles t join public.creator_verification_badges b on b.user_id=t.id join public.verification_requests v on v.user_id=t.id where v.status='VERIFIED' and v.expires_at>statement_timestamp() and b.verified_until>statement_timestamp() and b.portfolio_reviewed and b.profile_facts=trust_private.review_facts(t)";
+  static final String ACTIVE_ACCESS_SOURCE="select distinct user_id from public.subscription_grants where entitlement='creator_pro' and starts_at<=statement_timestamp() and(expires_at is null or expires_at>statement_timestamp()) and revoked_at is null";
+
+  @Test void executiveInventoryDistinguishesEffectiveVerificationDistinctAccessAndMissingPaidSources() throws Exception {
+    executiveInventoryFixture("768");String manager=login(31),analyst=login(34),day=LocalDate.now(ZoneOffset.UTC).toString();
+    String route="/analytics/executive?from="+day+"&until="+day;
+    var report=object(call("GET",route,31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.executive_inventory.metrics.length()").value(13)).andExpect(jsonPath("$.previous_period.until").value(LocalDate.now(ZoneOffset.UTC).minusDays(1).toString())).andExpect(jsonPath("$.registration_retention.scope").exists()));
+    assertInventoryMatchesSource(inventoryMetric(report,"effectively_verified_talent"),EFFECTIVE_VERIFIED_SOURCE);
+    assertInventoryMatchesSource(inventoryMetric(report,"active_creator_access"),ACTIVE_ACCESS_SOURCE);
+    assertInventoryMatchesSource(inventoryMetric(report,"published_talent"),"select id from public.talent_profiles where published");
+    assertInventoryMatchesSource(inventoryMetric(report,"accounts.talent"),"select id from public.users where primary_role='talent'");
+    if(List.of("accounts.client","accounts.talent","accounts.unselected").stream().anyMatch(key->"SUPPRESSED".equals(inventoryMetric(report,key).get("status")))){assertEquals("SUPPRESSED",inventoryMetric(report,"accounts.total").get("status"));assertNull(inventoryMetric(report,"accounts.total").get("value"));}
+    for(String unsupported:List.of("verified_paying_subscribers","complimentary_memberships","trial_memberships")){var metric=inventoryMetric(report,unsupported);assertEquals("UNAVAILABLE",metric.get("status"));assertNull(metric.get("value"));}
+    var restricted=object(call("GET",route,34,analyst,null).andExpect(status().isOk()));
+    var access=inventoryMetric(restricted,"active_creator_access");assertEquals("NOT_AUTHORIZED",access.get("status"));assertNull(access.get("value"));assertInventoryMatchesSource(inventoryMetric(restricted,"effectively_verified_talent"),EFFECTIVE_VERIFIED_SOURCE);
+    String minimized=json.writeValueAsString(report.get("executive_inventory"));for(String hidden:List.of("76800000-","source_fingerprint","provider_ref","facts_digest","purchase_token"))assertFalse(minimized.contains(hidden));
+    call("GET",route,33,login(33),null).andExpect(status().isForbidden());
+  }
+
+  @Test void executiveInventorySerializesConcurrentSourceChangesAndRollsBackWithItsSource() throws Exception {
+    executiveInventoryFixture("769");String manager=login(31),day=LocalDate.now(ZoneOffset.UTC).toString(),route="/analytics/growth?from="+day+"&until="+day;
+    var before=object(call("GET",route,31,manager,null).andExpect(status().isOk()));
+    assertThrows(IllegalStateException.class,()->data.as(UUID.fromString("76900000-0000-0000-0000-000000000001"),db->{db.sql("update public.talent_profiles set bio='Synthetic rolled-back invalidation' where id=private.request_user_id()").update();throw new IllegalStateException("Synthetic rollback");}));
+    var rollback=object(call("GET",route,31,manager,null).andExpect(status().isOk()));assertEquals(inventoryMetric(before,"effectively_verified_talent").get("value"),inventoryMetric(rollback,"effectively_verified_talent").get("value"));
+    var ready=new CountDownLatch(5);var start=new CountDownLatch(1);
+    try(var executor=Executors.newVirtualThreadPerTaskExecutor()){
+      var tasks=new ArrayList<Future<?>>();for(int n=1;n<=5;n++){UUID actor=UUID.fromString("76900000-0000-0000-0000-"+String.format("%012d",n));tasks.add(executor.submit(()->{ready.countDown();assertTrue(start.await(10,TimeUnit.SECONDS));data.as(actor,db->{assertEquals(1,db.sql("update public.talent_profiles set bio='Synthetic concurrent facts invalidation' where id=private.request_user_id()").update());return null;});return null;}));}
+      assertTrue(ready.await(10,TimeUnit.SECONDS));start.countDown();for(var task:tasks)task.get(30,TimeUnit.SECONDS);
+    }
+    var after=object(call("GET",route,31,manager,null).andExpect(status().isOk()));assertInventoryMatchesSource(inventoryMetric(after,"effectively_verified_talent"),EFFECTIVE_VERIFIED_SOURCE);assertInventoryMatchesSource(inventoryMetric(after,"active_creator_access"),ACTIVE_ACCESS_SOURCE);
+    assertThrows(org.springframework.dao.DataAccessException.class,()->data.as(UUID.fromString("76900000-0000-0000-0000-000000000001"),db->db.sql("select inventory_private.current_count('accounts.total',statement_timestamp())").query(Long.class).single()));
+    assertEquals(0,data.as(UUID.fromString(u(31)),db->db.sql("select count(*) from inventory_private.points").query(Integer.class).single()).intValue());
   }
 
 }

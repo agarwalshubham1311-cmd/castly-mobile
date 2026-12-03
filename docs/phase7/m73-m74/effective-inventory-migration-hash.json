@@ -1,0 +1,8 @@
+{
+  "historical_reference": "555fabf0dd349b150e5da111e557e2510b0e4ce5",
+  "historical_migrations_byte_identical": 48,
+  "apply_after": "20261203120000_booking_oversight_filters.sql",
+  "forward_file": "supabase/migrations/20261203130000_effective_executive_inventory.sql",
+  "sha256": "c3f2d3188657560fb5d6b21288ab0f99bb6c665b04d710bea533904a1e294561",
+  "hosted_execution": "NOT PERFORMED"
+}

@@ -137,23 +137,42 @@ export interface SupplyDemand {
     requests_per_current_talent: number;
   }[];
 }
+export interface ExecutiveInventoryReport {
+  status: string;
+  definition_version?: string;
+  observed_at?: string;
+  scope?: string;
+  precision?: string;
+  provenance?: string;
+  metrics: {
+    metric: string;
+    value?: number | null;
+    status: string;
+    definition: string;
+    reason: string;
+  }[];
+}
+export interface RegistrationCohortReport {
+  definition_version: number;
+  status: string;
+  reason: string;
+  scope: string;
+  provenance: string;
+  series: {
+    day: string;
+    observed_utc_day: string;
+    metrics: Record<string, CohortMetric>;
+    updated_at: string | null;
+  }[];
+}
 export interface AnalyticsReport {
+  executive_inventory?: ExecutiveInventoryReport;
+  previous_period?: { from: string; until: string };
   supply_demand?: SupplyDemand;
   previous_supply_demand?: SupplyDemand;
   engagement_windows?: EngagementWindowReport;
-  registration_retention?: {
-    definition_version: number;
-    status: string;
-    reason: string;
-    scope: string;
-    provenance: string;
-    series: {
-      day: string;
-      observed_utc_day: string;
-      metrics: Record<string, CohortMetric>;
-      updated_at: string | null;
-    }[];
-  };
+  registration_retention?: RegistrationCohortReport;
+  previous_registration_retention?: RegistrationCohortReport;
   request_cohort?: RequestCohort;
   previous_request_cohort?: RequestCohort;
   financial_contract?: Record<string, string>;

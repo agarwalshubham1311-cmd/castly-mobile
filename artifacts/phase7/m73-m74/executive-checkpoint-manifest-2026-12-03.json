@@ -1,0 +1,1629 @@
+{
+  "scope": "Verified local Phase7 PNG files. Executive/growth captures follow keyboard-focus correction; other nine workflows passed in preceding full invocation. Older files are review history, not final milestone acceptance.",
+  "images": [
+    {
+      "file": "../administrators-1440.png",
+      "width": 1440,
+      "height": 1761,
+      "bytes": 189058,
+      "sha256": "42051af89245eaa061d88ab149a628de2f0f8d488f3a5f11febda2b463eb4d67"
+    },
+    {
+      "file": "../audit-1440.png",
+      "width": 1440,
+      "height": 2485,
+      "bytes": 451430,
+      "sha256": "7261b2935bcf63f7b5ddb20c37474b7d39b7e7fc7f3da3645e635abf695f10e5"
+    },
+    {
+      "file": "../m72-appeal-overturned-1440.png",
+      "width": 1440,
+      "height": 2819,
+      "bytes": 277452,
+      "sha256": "3d4eba71178cea66d492fda84e6a32a6101b0cd8e3a8986ce55aee4f77a01916"
+    },
+    {
+      "file": "../m72-appeal-queue-1440.png",
+      "width": 1440,
+      "height": 1025,
+      "bytes": 79801,
+      "sha256": "2aa6bf5bf5d4f5e17005f00e37ecd8f8fd49a6b2083263f228e4d3a534d40484"
+    },
+    {
+      "file": "../m72-restrictions-1440.png",
+      "width": 1440,
+      "height": 2278,
+      "bytes": 226593,
+      "sha256": "2712d062a382d9fbca280233cd1b7c3a73546acda22d051f42a595d8af73e6a3"
+    },
+    {
+      "file": "../m72-restrictions-360.png",
+      "width": 360,
+      "height": 3001,
+      "bytes": 203320,
+      "sha256": "e6911afcd8e211f2d59a8e36f11d5796cf1327445c89a69a97502ebfa37c449f"
+    },
+    {
+      "file": "../m72-restrictions-390.png",
+      "width": 390,
+      "height": 2881,
+      "bytes": 201285,
+      "sha256": "2ed9957504e01c4bda61c565526e0e00af0b8f019747fd9f1b9f27e198eabf85"
+    },
+    {
+      "file": "../m72-restrictions-430.png",
+      "width": 430,
+      "height": 2857,
+      "bytes": 200813,
+      "sha256": "46259d6d82d59b509893f1bceb41fcde75f22bee6b7e2637f4c5a85aa145d6bf"
+    },
+    {
+      "file": "../m72-user-detail-1440.png",
+      "width": 1440,
+      "height": 2046,
+      "bytes": 175013,
+      "sha256": "52b74285d5032e8dd57c4469f64542624367a661832075b6009e7bea23ae040a"
+    },
+    {
+      "file": "../m72-users-1440.png",
+      "width": 1440,
+      "height": 2163,
+      "bytes": 237540,
+      "sha256": "01f3dcaf37934263233c959a6b73cb4af6230768137fb04316f68661d6402d6c"
+    },
+    {
+      "file": "../m72-users-360.png",
+      "width": 360,
+      "height": 2564,
+      "bytes": 127591,
+      "sha256": "e40a02d2fc0b94ef029445d81bb805e3e99afdd9cf8061ae9ffa41ea8ff9e84f"
+    },
+    {
+      "file": "../m72-users-390.png",
+      "width": 390,
+      "height": 2516,
+      "bytes": 137987,
+      "sha256": "e5830b15165faf87a008864f8d92ec0f8f95bf444f2a714bf776f60efd5f1b70"
+    },
+    {
+      "file": "../m72-users-430.png",
+      "width": 430,
+      "height": 2516,
+      "bytes": 148293,
+      "sha256": "2cc1c32a697720b8308d13a91dad50c44113e91c4bc655108d419355cd648fb4"
+    },
+    {
+      "file": "../m72-verifications-1440.png",
+      "width": 1440,
+      "height": 1535,
+      "bytes": 146619,
+      "sha256": "af10fa8111a837bb2e0655e235d21ed58627c0db4c22a957f6c024d939e6dd21"
+    },
+    {
+      "file": "mobile/m72-mobile-access-360.png",
+      "width": 360,
+      "height": 800,
+      "bytes": 50984,
+      "sha256": "a0aa02f6a4035d908552e69af394a0d1119054ef20cdb3ced5576bc0f2f0b320"
+    },
+    {
+      "file": "mobile/m72-mobile-access-390.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 51355,
+      "sha256": "36e702078681edf18a11cb7d94c259c446d4fbf13696901a03dfe664ad9d6d2b"
+    },
+    {
+      "file": "mobile/m72-mobile-access-430.png",
+      "width": 430,
+      "height": 932,
+      "bytes": 51090,
+      "sha256": "2d3c684c3f5ec6d6fd690056dd02f1f57f81efbdab1ce39ca93d1d4e9c49c5bf"
+    },
+    {
+      "file": "mobile/m72-mobile-appeal-430.png",
+      "width": 430,
+      "height": 932,
+      "bytes": 54681,
+      "sha256": "83e6a2791494d78248051e0db333933e29fc19341d7c9ee896cab60f46dbea86"
+    },
+    {
+      "file": "mobile-spring/accepted-booking-390x844.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 38146,
+      "sha256": "0e5d4a2fbad695bff565edccbf52962949e511d520015638df6e37c734e429c1"
+    },
+    {
+      "file": "mobile-spring/booking-confirmation-360x800.png",
+      "width": 360,
+      "height": 800,
+      "bytes": 41701,
+      "sha256": "6f5af59e19185ac6a402d75e62519647a2fb04f4a9b5248efe7c7d599dfebbf9"
+    },
+    {
+      "file": "mobile-spring/booking-confirmation-390x844.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 40637,
+      "sha256": "fff0461845d25c0251fdd317a98303a6b99904f51f3d92829bcfd4569fbe1f09"
+    },
+    {
+      "file": "mobile-spring/booking-confirmation-430x932.png",
+      "width": 430,
+      "height": 932,
+      "bytes": 40286,
+      "sha256": "3694e23206a452d1e1cb2164629ceb6a6066a8e328492e1d844080e0c93e6904"
+    },
+    {
+      "file": "mobile-spring/conversation-390x844.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 30556,
+      "sha256": "60e9c14205966cff96c16bca26c4122341628c307d6516de8d4944c5439d507a"
+    },
+    {
+      "file": "mobile-spring/creator-pro-390x844.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 55963,
+      "sha256": "dec4df881bbf4acb6cf8ad33b47f43dc44124a719a152505c7c31b1b31cb4a06"
+    },
+    {
+      "file": "mobile-spring/engagement-preferences-360x800.png",
+      "width": 360,
+      "height": 800,
+      "bytes": 53502,
+      "sha256": "49853962cfc900a3bbed33b19c08ed9ecf217ca305cbe46f080e8bc1e8a61262"
+    },
+    {
+      "file": "mobile-spring/engagement-preferences-390x844.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 57632,
+      "sha256": "477b8616bca1a64d46489e1c0828531509e6f687e04b2e70ea0c483e2c224bf4"
+    },
+    {
+      "file": "mobile-spring/engagement-preferences-430x932.png",
+      "width": 430,
+      "height": 932,
+      "bytes": 62292,
+      "sha256": "c7f1ba132de791dca5bf38f7309c2a6a14714fb783a2fe8c4e5112a70628ea87"
+    },
+    {
+      "file": "mobile-spring/notifications-360x800.png",
+      "width": 360,
+      "height": 800,
+      "bytes": 34545,
+      "sha256": "3e0aee91cea98d32e0aff0ab0f57cbd42e673f54e0c9ae8aeec699b896b32b8c"
+    },
+    {
+      "file": "mobile-spring/notifications-390x844.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 35124,
+      "sha256": "2e9cf88b0aa5b72d4289e0c7d2d6ca7a22de3e59c8d6fdb69b315bd73bb1c63b"
+    },
+    {
+      "file": "mobile-spring/notifications-430x932.png",
+      "width": 430,
+      "height": 932,
+      "bytes": 35214,
+      "sha256": "c26170564ae9e797ffe4a3b023199f69718799f429a1c7531de9aee401d19927"
+    },
+    {
+      "file": "screenshots/administrators-1440.png",
+      "width": 1440,
+      "height": 1761,
+      "bytes": 182820,
+      "sha256": "1dba2388d9dcf57c7393c2e84bd0b8ae0b50a29e2df4fe040c8ae5f777ca6b7c"
+    },
+    {
+      "file": "screenshots/analytics-engagement-1440.png",
+      "width": 1440,
+      "height": 18228,
+      "bytes": 2898742,
+      "sha256": "e49bc9b3b8d52661398004b7f33e35f5953706beda016bf717e9c00b15f2cd66"
+    },
+    {
+      "file": "screenshots/analytics-engagement-360.png",
+      "width": 360,
+      "height": 23540,
+      "bytes": 1495901,
+      "sha256": "1e8825d771470ac77faa317c6780ad677567d861d0793d6db8120c0457cacea3"
+    },
+    {
+      "file": "screenshots/analytics-engagement-390.png",
+      "width": 390,
+      "height": 23130,
+      "bytes": 1551415,
+      "sha256": "093cd64204308495d9a9227ffc52f027e268f1567ee35007eede82a7d25d8d44"
+    },
+    {
+      "file": "screenshots/analytics-engagement-430.png",
+      "width": 430,
+      "height": 22938,
+      "bytes": 1645467,
+      "sha256": "6509bc878c64d55b03422338ee1e553227cc39f241ecb78604994ced1ccf4bb6"
+    },
+    {
+      "file": "screenshots/analytics-executive-1440.png",
+      "width": 1440,
+      "height": 5560,
+      "bytes": 777355,
+      "sha256": "e2b474fb5d36fc65779c23943acec23b7d5919cb066a9451e17b1f9103dc842c"
+    },
+    {
+      "file": "screenshots/analytics-executive-360.png",
+      "width": 360,
+      "height": 10465,
+      "bytes": 713317,
+      "sha256": "423cbd88e8b64d8e2689b8a2e61bb9cdbc6377a673d619acade1af3543dd280d"
+    },
+    {
+      "file": "screenshots/analytics-executive-390.png",
+      "width": 390,
+      "height": 9839,
+      "bytes": 703174,
+      "sha256": "b88b3adc0ed2769e62ff153ac47a50550aa42715518ec7561cd8313f209156a7"
+    },
+    {
+      "file": "screenshots/analytics-executive-430.png",
+      "width": 430,
+      "height": 9501,
+      "bytes": 694234,
+      "sha256": "a9a63bc5eba0e6f691eaa6d7689f4bfb9d4790a9c19793e182627e10b0cb0ea8"
+    },
+    {
+      "file": "screenshots/analytics-finance-1440.png",
+      "width": 1440,
+      "height": 2495,
+      "bytes": 353846,
+      "sha256": "7ebfb7016382b51918994b48a0d6d6d888216f2927eeb85788c194ef786a7842"
+    },
+    {
+      "file": "screenshots/analytics-finance-360.png",
+      "width": 360,
+      "height": 3982,
+      "bytes": 286964,
+      "sha256": "0477fa3cc62d48dc0cb8033772c7ebd08939e4d7dfb5f9796d145618db998bd7"
+    },
+    {
+      "file": "screenshots/analytics-finance-390.png",
+      "width": 390,
+      "height": 3742,
+      "bytes": 283025,
+      "sha256": "e1e2bc7a68e21fe55a8650f22f21b6a84f16dfa55762081260dd56a5627f4512"
+    },
+    {
+      "file": "screenshots/analytics-finance-430.png",
+      "width": 430,
+      "height": 3548,
+      "bytes": 278460,
+      "sha256": "3b49354d7ce399c12f9c3c30e98773f9e603ad95077d41d4f958c46c220a61f7"
+    },
+    {
+      "file": "screenshots/analytics-growth-1440.png",
+      "width": 1440,
+      "height": 5303,
+      "bytes": 750070,
+      "sha256": "be70bf877d64b66f156d9c105b039b4890bd5b2c922d87b84901a47a1ea3840a"
+    },
+    {
+      "file": "screenshots/analytics-growth-360.png",
+      "width": 360,
+      "height": 10228,
+      "bytes": 701349,
+      "sha256": "aab70e77bf10b3bdbff7a85cdc132f9ca66afc7e782c0f3c56984c282d5db75d"
+    },
+    {
+      "file": "screenshots/analytics-growth-390.png",
+      "width": 390,
+      "height": 9602,
+      "bytes": 688608,
+      "sha256": "55f0237696a0baa6092ffc7982842a43904f2661e8a0a6dcd6e21821ae50bf24"
+    },
+    {
+      "file": "screenshots/analytics-growth-430.png",
+      "width": 430,
+      "height": 9264,
+      "bytes": 678712,
+      "sha256": "08c08a79275dac4b56e6f85b2488920bb6c4c37d2d178114c9a0d2ab41fba15a"
+    },
+    {
+      "file": "screenshots/analytics-marketplace-1440.png",
+      "width": 1440,
+      "height": 5287,
+      "bytes": 781444,
+      "sha256": "64517ac778a950275c3bce93306621dd7a1075fb61b1b7cbeef5a75bdf7cb68b"
+    },
+    {
+      "file": "screenshots/analytics-marketplace-360.png",
+      "width": 360,
+      "height": 11124,
+      "bytes": 763714,
+      "sha256": "6a07a5e81bf9a5681875264cb4974e01490ae004e0c20c69f6dd4804c2a26c9a"
+    },
+    {
+      "file": "screenshots/analytics-marketplace-390.png",
+      "width": 390,
+      "height": 10644,
+      "bytes": 743853,
+      "sha256": "5f2aedd0004c7d4773a7263453c51a81232232710ebc47e7163909a936a3745c"
+    },
+    {
+      "file": "screenshots/analytics-marketplace-430.png",
+      "width": 430,
+      "height": 10116,
+      "bytes": 736367,
+      "sha256": "a813cc4353a91bff9eca15c0754dff46022a097714f9195aaa64296fa8dc831a"
+    },
+    {
+      "file": "screenshots/analytics-operations-1440.png",
+      "width": 1440,
+      "height": 2059,
+      "bytes": 285394,
+      "sha256": "e8d6c44ad7171581a10949a7a873f965db2897fe5524219a68edb070e2b35806"
+    },
+    {
+      "file": "screenshots/analytics-operations-360.png",
+      "width": 360,
+      "height": 3220,
+      "bytes": 225931,
+      "sha256": "f9153c5445a23ddaf8ac8a9f9e2fe2495fab565a30f282c9be35687bc6f83006"
+    },
+    {
+      "file": "screenshots/analytics-operations-390.png",
+      "width": 390,
+      "height": 3004,
+      "bytes": 221885,
+      "sha256": "37d5b750bdbe637e700826e0dd1466e72dee295e1076852c70aaa25082c81623"
+    },
+    {
+      "file": "screenshots/analytics-operations-430.png",
+      "width": 430,
+      "height": 2860,
+      "bytes": 218164,
+      "sha256": "a3e8d15e3be11d8d18c7f6afd5e556ebc0b6a4ca51fa23bccc3debc932f8b1a0"
+    },
+    {
+      "file": "screenshots/analytics-trust-1440.png",
+      "width": 1440,
+      "height": 2110,
+      "bytes": 289396,
+      "sha256": "0b334d68aa348d7e6a05c991dde469930788b3778eafcb4d81323bc2b2ab545f"
+    },
+    {
+      "file": "screenshots/analytics-trust-360.png",
+      "width": 360,
+      "height": 3267,
+      "bytes": 227372,
+      "sha256": "6f8c30e598e014576bb7231e151f5b4a332905ec7b8eb26d8be23f6313c4a9aa"
+    },
+    {
+      "file": "screenshots/analytics-trust-390.png",
+      "width": 390,
+      "height": 3051,
+      "bytes": 223863,
+      "sha256": "fd0fef4f3a585649ea30c0c889840cb10f858f9f36e466963f873366203ac53d"
+    },
+    {
+      "file": "screenshots/analytics-trust-430.png",
+      "width": 430,
+      "height": 2907,
+      "bytes": 220192,
+      "sha256": "7db88e97452023948366bb9e22aebc9a5842a1760dcb1a8182e94118fca49012"
+    },
+    {
+      "file": "screenshots/audit-1440.png",
+      "width": 1440,
+      "height": 2048,
+      "bytes": 395878,
+      "sha256": "547e1434db4732e8455130d1fe2b1651e8772d7b2b48e87c9f1072002a727caa"
+    },
+    {
+      "file": "screenshots/booking-detail-1440.png",
+      "width": 1440,
+      "height": 1688,
+      "bytes": 197777,
+      "sha256": "ea2040f95923978184e60d94576badd556a71704f5e492e040894c96ad42dadc"
+    },
+    {
+      "file": "screenshots/booking-detail-360.png",
+      "width": 360,
+      "height": 2160,
+      "bytes": 139453,
+      "sha256": "bf27621ab835d657d2a2405690839fad1ed2da9193012365eb10e0af0e2e56c9"
+    },
+    {
+      "file": "screenshots/booking-detail-390.png",
+      "width": 390,
+      "height": 1992,
+      "bytes": 135029,
+      "sha256": "86d5ffff6caf0019f1f319e1d6b2d87fa9355c8c955860b30f5182058f4a9114"
+    },
+    {
+      "file": "screenshots/booking-detail-430.png",
+      "width": 430,
+      "height": 1942,
+      "bytes": 135933,
+      "sha256": "9e366d45b555b6eb471f80bef93dc7ecbb1d2f76d506c4b333f58d192f141bd7"
+    },
+    {
+      "file": "screenshots/booking-oversight-1440.png",
+      "width": 1440,
+      "height": 1712,
+      "bytes": 202815,
+      "sha256": "653e9d27e104a3daeed36c0bed18c2932ccb2ccd5352acf52a7a634e13083f9d"
+    },
+    {
+      "file": "screenshots/booking-oversight-360.png",
+      "width": 360,
+      "height": 2208,
+      "bytes": 144667,
+      "sha256": "30d398a36570f2203719b49020f7a6b816d78d977c78644ed00d71f29bc202d1"
+    },
+    {
+      "file": "screenshots/booking-oversight-390.png",
+      "width": 390,
+      "height": 2040,
+      "bytes": 140281,
+      "sha256": "d5b19193dfd38534377da0b25b2676168952c30f9b3f7dcef4d63901d172583d"
+    },
+    {
+      "file": "screenshots/booking-oversight-430.png",
+      "width": 430,
+      "height": 1990,
+      "bytes": 141190,
+      "sha256": "ffffad8f0619fc5fcd40a50e4d73f57b4561e6fe4851d4d5f0f972001fa9390c"
+    },
+    {
+      "file": "screenshots/dispute-detail-1440.png",
+      "width": 1440,
+      "height": 1828,
+      "bytes": 200873,
+      "sha256": "d7460d9118cb00c32182b4a8fc566ac1cfce872b3826c8e6a63052b33c9de259"
+    },
+    {
+      "file": "screenshots/dispute-detail-360.png",
+      "width": 360,
+      "height": 2190,
+      "bytes": 138725,
+      "sha256": "ec517cd14f943f22033b2c7060881918af9310ba0cdc9fc4515b095d9ccbc8fb"
+    },
+    {
+      "file": "screenshots/dispute-detail-390.png",
+      "width": 390,
+      "height": 2046,
+      "bytes": 135319,
+      "sha256": "d1e71441f1a0e9ae8f07f62f98bf2fb06ab0d59151a1faffc40de283f16bd7d0"
+    },
+    {
+      "file": "screenshots/dispute-detail-430.png",
+      "width": 430,
+      "height": 2046,
+      "bytes": 136545,
+      "sha256": "a108b2bdc51324fa011605b591d8a68def98e1c20b248b0a5db39bab8ffa7d03"
+    },
+    {
+      "file": "screenshots/effective-executive-1440.png",
+      "width": 1440,
+      "height": 7852,
+      "bytes": 839178,
+      "sha256": "71081ce0cc85926a4310547411a306eeaea2009ea0c75e5d04ea3cf819bc375d"
+    },
+    {
+      "file": "screenshots/effective-executive-360.png",
+      "width": 360,
+      "height": 12145,
+      "bytes": 712338,
+      "sha256": "ed4556b68e934ca5f2d2c54e00afb6198c021da4faa1e538e95c795039394250"
+    },
+    {
+      "file": "screenshots/effective-executive-390.png",
+      "width": 390,
+      "height": 11480,
+      "bytes": 702581,
+      "sha256": "7f11469ad450704b6549565027a63e179b72205a509fd277423ffc27b425059e"
+    },
+    {
+      "file": "screenshots/effective-executive-430.png",
+      "width": 430,
+      "height": 11224,
+      "bytes": 695730,
+      "sha256": "d28e7c094de406254a88e06dda47ce1b691227b1e65305264347cf762f079f20"
+    },
+    {
+      "file": "screenshots/effective-growth-1440.png",
+      "width": 1440,
+      "height": 7697,
+      "bytes": 823824,
+      "sha256": "6a56ed4dd843fbd31f153f44c00947c64f775d55decdf1653eac47a91054fb61"
+    },
+    {
+      "file": "screenshots/effective-growth-360.png",
+      "width": 360,
+      "height": 12002,
+      "bytes": 705561,
+      "sha256": "5cb25e7b3ac0cfa9ea7be9e0058dbc455ccd4b7148f930c1a4640fd3dd12aec6"
+    },
+    {
+      "file": "screenshots/effective-growth-390.png",
+      "width": 390,
+      "height": 11338,
+      "bytes": 694275,
+      "sha256": "8ace1b1f08bcf5dc3ddbc63f787108844ba1e022a777230e141c6aeea307ea7b"
+    },
+    {
+      "file": "screenshots/effective-growth-430.png",
+      "width": 430,
+      "height": 11082,
+      "bytes": 687557,
+      "sha256": "1f2ca2f44d0d8224d8006f510a7bf2be9f01af22a8d81a1404b3d34655ce2b9d"
+    },
+    {
+      "file": "screenshots/grant-detail-1440.png",
+      "width": 1440,
+      "height": 1535,
+      "bytes": 164416,
+      "sha256": "268fdd926530af9f801d44afa73b051726eee35e4d7d1bab7e1c9477ce2f5a6a"
+    },
+    {
+      "file": "screenshots/grant-detail-360.png",
+      "width": 360,
+      "height": 1610,
+      "bytes": 103743,
+      "sha256": "a36bb84162bf52f2a8abd7dd3e4594fa9433729d8d56f61b56450e8fb8918136"
+    },
+    {
+      "file": "screenshots/grant-detail-390.png",
+      "width": 390,
+      "height": 1490,
+      "bytes": 101422,
+      "sha256": "6463cbde5b54af993abdc7a4ec2e73a988d26bf8430483060fefc3df0b1fd341"
+    },
+    {
+      "file": "screenshots/grant-detail-430.png",
+      "width": 430,
+      "height": 1490,
+      "bytes": 102349,
+      "sha256": "1bc0e9ae522885c669f6248518cf68667d98b3f692028f7b66b41ec16b25c9bf"
+    },
+    {
+      "file": "screenshots/investigation-source-detail-1440.png",
+      "width": 1440,
+      "height": 2853,
+      "bytes": 468256,
+      "sha256": "b3da612a7da03c55eb1a0941e9cd84da7037fc93dbdf5c0efba7c9de54091ab3"
+    },
+    {
+      "file": "screenshots/investigation-source-detail-360.png",
+      "width": 360,
+      "height": 4663,
+      "bytes": 374088,
+      "sha256": "a3aece10ec6811896dd96e08f41fb71752fdf83d6290d1aec42862c77debd99b"
+    },
+    {
+      "file": "screenshots/investigation-source-detail-390.png",
+      "width": 390,
+      "height": 4327,
+      "bytes": 371329,
+      "sha256": "77f81cea36900f39dd79fe59e804927467a809c12953d8cb0c15a11377d61e3c"
+    },
+    {
+      "file": "screenshots/investigation-source-detail-430.png",
+      "width": 430,
+      "height": 4135,
+      "bytes": 367083,
+      "sha256": "ddaa27f2779f460300e6f3f07dadd4f5e44ab0ce9d9df8075f5fc5c06ecf5e71"
+    },
+    {
+      "file": "screenshots/investigations-1440.png",
+      "width": 1440,
+      "height": 1535,
+      "bytes": 135728,
+      "sha256": "0c26e8d06d460e2cb4e66407f25fba473116cc1f48ca9b2410ad3740312cbe18"
+    },
+    {
+      "file": "screenshots/investigations-360.png",
+      "width": 360,
+      "height": 1199,
+      "bytes": 73423,
+      "sha256": "77b0b2da600125aa083a8269d3976e975c120129b769c3cdf85758f7f8f333f5"
+    },
+    {
+      "file": "screenshots/investigations-390.png",
+      "width": 390,
+      "height": 1151,
+      "bytes": 73738,
+      "sha256": "684655bcbf49386574d5c462d0e0d007374a201fcd6563ca41f7b2cf1647b416"
+    },
+    {
+      "file": "screenshots/investigations-430.png",
+      "width": 430,
+      "height": 1127,
+      "bytes": 71653,
+      "sha256": "b0d4f6f8344bdd946704645baf442254ad74078790961e9fbf9a9d9cabb28f9d"
+    },
+    {
+      "file": "screenshots/investigations-sources-1440.png",
+      "width": 1440,
+      "height": 1535,
+      "bytes": 163829,
+      "sha256": "443966179e2c39efb914f64884e753d0f91e1855db9b7426d2b81c642418d51c"
+    },
+    {
+      "file": "screenshots/investigations-sources-360.png",
+      "width": 360,
+      "height": 1324,
+      "bytes": 95418,
+      "sha256": "1d99a311c17c71c03fc363b7d694fed7529795c12716341f6dd32f98f9c34524"
+    },
+    {
+      "file": "screenshots/investigations-sources-390.png",
+      "width": 390,
+      "height": 1252,
+      "bytes": 94057,
+      "sha256": "b86ed1031b78ba6cfe65b85972536148e04dc7a076b9f2b38b8a13f9145ad508"
+    },
+    {
+      "file": "screenshots/investigations-sources-430.png",
+      "width": 430,
+      "height": 1180,
+      "bytes": 92625,
+      "sha256": "e230207113c370839d258ec51fd0722862a63f2e0a2cf21ccca53b4146215a5b"
+    },
+    {
+      "file": "screenshots/m72-appeal-overturned-1440.png",
+      "width": 1440,
+      "height": 2819,
+      "bytes": 273630,
+      "sha256": "ad19c4431a70102eefeb989ea322b5af85c5d42a76a03c7db3e0da363853361c"
+    },
+    {
+      "file": "screenshots/m72-appeal-queue-1440.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 75738,
+      "sha256": "3287963692c38554a79e2796f31bb2ca37364153decccbdf09362e5ea7790a25"
+    },
+    {
+      "file": "screenshots/m72-restrictions-1440.png",
+      "width": 1440,
+      "height": 2278,
+      "bytes": 224515,
+      "sha256": "289c33e1a84b1de193b0e6f330672ddf85fc94621b039bb1d11eb331f2ad8e22"
+    },
+    {
+      "file": "screenshots/m72-restrictions-360.png",
+      "width": 360,
+      "height": 3001,
+      "bytes": 203220,
+      "sha256": "c7d9a03729535250633647ac414592d6f3c62a185f9bf32d18f102a1e69305df"
+    },
+    {
+      "file": "screenshots/m72-restrictions-390.png",
+      "width": 390,
+      "height": 2881,
+      "bytes": 201194,
+      "sha256": "06457b2b7ba2e0f2f71400c1e7b027e566e2fbc0e0a3cb3a827e156d0a5619b0"
+    },
+    {
+      "file": "screenshots/m72-restrictions-430.png",
+      "width": 430,
+      "height": 2857,
+      "bytes": 201371,
+      "sha256": "a84f312dd499e4383530009be376192804fe3272ef014c88057b87a50de6ddb0"
+    },
+    {
+      "file": "screenshots/m72-user-detail-1440.png",
+      "width": 1440,
+      "height": 2046,
+      "bytes": 172695,
+      "sha256": "056f6ffff2b013733ea82bdb485c5bb248267fde967c6f68afab671b9bc61591"
+    },
+    {
+      "file": "screenshots/m72-users-1440.png",
+      "width": 1440,
+      "height": 2163,
+      "bytes": 233836,
+      "sha256": "bf8b7ed241b0e7b20b8dadedaee615be4c3cfacfe9ba123c85fbd75e216c9caf"
+    },
+    {
+      "file": "screenshots/m72-users-360.png",
+      "width": 360,
+      "height": 2564,
+      "bytes": 127752,
+      "sha256": "febfc056042bc9342f2704c8dfcd43699035926a8bca7487ff508eaa2667522d"
+    },
+    {
+      "file": "screenshots/m72-users-390.png",
+      "width": 390,
+      "height": 2516,
+      "bytes": 139639,
+      "sha256": "c5ee24f741b4c23bb4c872d0c7f7b67199a2a240d7ddc1251e1bc08cf8cdaf92"
+    },
+    {
+      "file": "screenshots/m72-users-430.png",
+      "width": 430,
+      "height": 2516,
+      "bytes": 148029,
+      "sha256": "003623d333828a517c273e702d22f1be23e7abd929225dce242812f03d32af01"
+    },
+    {
+      "file": "screenshots/m72-verifications-1440.png",
+      "width": 1440,
+      "height": 1373,
+      "bytes": 139185,
+      "sha256": "e18e823d5071b6fa3ab0f5a4e134586f658355eb568482bbe3e1c5faabf6f3d4"
+    },
+    {
+      "file": "screenshots/moderation-coordination-1440.png",
+      "width": 1440,
+      "height": 1535,
+      "bytes": 227125,
+      "sha256": "31f747301e5cfaa17cf537eb2ecf16192caffba191696d936cbdca62279daa29"
+    },
+    {
+      "file": "screenshots/moderation-coordination-360.png",
+      "width": 360,
+      "height": 2426,
+      "bytes": 165332,
+      "sha256": "6a6626e58b10df230261eebe2e0b3d9acba58fccd9b2d82e4dd8f74a1231a272"
+    },
+    {
+      "file": "screenshots/moderation-coordination-390.png",
+      "width": 390,
+      "height": 2336,
+      "bytes": 166404,
+      "sha256": "35ac8540248701577219f1a564ba8cac77e45799d655b047836881ece773a628"
+    },
+    {
+      "file": "screenshots/moderation-coordination-430.png",
+      "width": 430,
+      "height": 2240,
+      "bytes": 165616,
+      "sha256": "24300b1b992ca0c7173e173a1227c97cfa758bb2f97bc346189a486bb26de86f"
+    },
+    {
+      "file": "screenshots/operations-1440.png",
+      "width": 1440,
+      "height": 3688,
+      "bytes": 434608,
+      "sha256": "e51114f73c3cf39743344bf945908b1d2da5b8ef019d5ff74e29a911ca8cddb7"
+    },
+    {
+      "file": "screenshots/operations-360.png",
+      "width": 360,
+      "height": 7815,
+      "bytes": 422786,
+      "sha256": "11ad0030b4645702496e3b6de47b254f0e956959a424acbc9bc5edee56373411"
+    },
+    {
+      "file": "screenshots/operations-390.png",
+      "width": 390,
+      "height": 7351,
+      "bytes": 416091,
+      "sha256": "a54dfb920e82ac8a03b09a87d720f0faebb93d553b7391856bcc131de164a611"
+    },
+    {
+      "file": "screenshots/operations-430.png",
+      "width": 430,
+      "height": 7147,
+      "bytes": 406015,
+      "sha256": "b866773df5fb40735705a61f31e61806bfcb397ebaa8c958126b06a5fe4c211c"
+    },
+    {
+      "file": "screenshots/operations-billing-1440.png",
+      "width": 1440,
+      "height": 1782,
+      "bytes": 243908,
+      "sha256": "8558376d42c742bf08d833fd6aa9dbba5860062e3a78056320c39fbcedd08753"
+    },
+    {
+      "file": "screenshots/operations-billing-360.png",
+      "width": 360,
+      "height": 2905,
+      "bytes": 190435,
+      "sha256": "d0c37e3aa84240cb997c8b916e8eb3711a4f69ff5c741e674984d48b5ff726cc"
+    },
+    {
+      "file": "screenshots/operations-billing-390.png",
+      "width": 390,
+      "height": 2785,
+      "bytes": 187647,
+      "sha256": "8c46f551005a1262186fabcea2cac912f6ad1b80dc9937fc55d5482455065750"
+    },
+    {
+      "file": "screenshots/operations-billing-430.png",
+      "width": 430,
+      "height": 2665,
+      "bytes": 184299,
+      "sha256": "9583ce1553335a3d01364f7dc2e9a3f2a1592983caf0abbddc40f490a3ed3656"
+    },
+    {
+      "file": "screenshots/operations-billing-75300000-0000-0000-0000-000000000001-1440.png",
+      "width": 1440,
+      "height": 1811,
+      "bytes": 266025,
+      "sha256": "519e0bde5f501ab4db447dcd1c84e09c83acc25f32b42da68659a7e68d20993d"
+    },
+    {
+      "file": "screenshots/operations-billing-75300000-0000-0000-0000-000000000001-360.png",
+      "width": 360,
+      "height": 2835,
+      "bytes": 211315,
+      "sha256": "9688a196b44adf8368a74f0350cc213738a18ae0b782bf37c53e6ffe196988b6"
+    },
+    {
+      "file": "screenshots/operations-billing-75300000-0000-0000-0000-000000000001-390.png",
+      "width": 390,
+      "height": 2616,
+      "bytes": 208613,
+      "sha256": "a4c400394ace1cac594eba69eee9d189707e6cef798ed1f4ca3fbf9c73f04d5a"
+    },
+    {
+      "file": "screenshots/operations-billing-75300000-0000-0000-0000-000000000001-430.png",
+      "width": 430,
+      "height": 2472,
+      "bytes": 205403,
+      "sha256": "ae474a90667cad37e0b7d36563622dc7f0d00cca0b648ea2125fabd1b23158eb"
+    },
+    {
+      "file": "screenshots/operations-billing-issues-1440.png",
+      "width": 1440,
+      "height": 1535,
+      "bytes": 211254,
+      "sha256": "78465802b0f922eafd4c40029d80e56a6628536a176d4dbc929a9ac1990b6968"
+    },
+    {
+      "file": "screenshots/operations-billing-issues-360.png",
+      "width": 360,
+      "height": 2090,
+      "bytes": 155250,
+      "sha256": "52b57207db082e5a8f32bde1046e16599aec52ddd4c037788558ccb084abf3ca"
+    },
+    {
+      "file": "screenshots/operations-billing-issues-390.png",
+      "width": 390,
+      "height": 1994,
+      "bytes": 151826,
+      "sha256": "ff4d242d12adb1f92b7a606ccaecb85064e7fa62189e3d5ebadc0b2aa4c4390a"
+    },
+    {
+      "file": "screenshots/operations-billing-issues-430.png",
+      "width": 430,
+      "height": 1898,
+      "bytes": 149034,
+      "sha256": "1299fc9a03c263229b496a30834440e822b0248dbb55f94858183258a7ee1682"
+    },
+    {
+      "file": "screenshots/operations-billing-memberships-1440.png",
+      "width": 1440,
+      "height": 1535,
+      "bytes": 185401,
+      "sha256": "5f2e8f82f9efa5a2b3c0af01023b2f8565301d7e393fa55ade5fc5cc71b2932b"
+    },
+    {
+      "file": "screenshots/operations-billing-memberships-360.png",
+      "width": 360,
+      "height": 1445,
+      "bytes": 107682,
+      "sha256": "a147c8609a8e5f94349250924b570bb5b37a0d39e8d262d6222f6e3f94be77cc"
+    },
+    {
+      "file": "screenshots/operations-billing-memberships-390.png",
+      "width": 390,
+      "height": 1371,
+      "bytes": 107743,
+      "sha256": "aaf56f74d52cf9e1e9adb9598d3dcd80ea2fd6dc8ca6967d22c49a19f4f8f393"
+    },
+    {
+      "file": "screenshots/operations-billing-memberships-430.png",
+      "width": 430,
+      "height": 1323,
+      "bytes": 106594,
+      "sha256": "71c12b6594545a5236f424bbf1188f832fe01d36e6268af69e46990d92e098b9"
+    },
+    {
+      "file": "screenshots/operations-booking-1440.png",
+      "width": 1440,
+      "height": 1535,
+      "bytes": 132273,
+      "sha256": "90243caf9f28436215faace43621c3df101f612819c297d56f85e83180a21729"
+    },
+    {
+      "file": "screenshots/operations-booking-360.png",
+      "width": 360,
+      "height": 1488,
+      "bytes": 70559,
+      "sha256": "54b366dddacd6bd31868a0b81484e5ac938b2b7e95f9baf9e31c33ffab2f6d8c"
+    },
+    {
+      "file": "screenshots/operations-booking-390.png",
+      "width": 390,
+      "height": 1440,
+      "bytes": 71382,
+      "sha256": "cc270d2ad9c94a38656f57da02b05c862997b8d5bb5ce67aad5c5b52cff28ef6"
+    },
+    {
+      "file": "screenshots/operations-booking-430.png",
+      "width": 430,
+      "height": 1440,
+      "bytes": 72996,
+      "sha256": "6613578e82821c319f0c7a408435c13db011982895e564f0251d607ddea983ae"
+    },
+    {
+      "file": "screenshots/operations-dispute-1440.png",
+      "width": 1440,
+      "height": 1535,
+      "bytes": 127224,
+      "sha256": "31ee202573474b7ce1bfc0add14f274c6a41832ada50e28e42872540a33519ca"
+    },
+    {
+      "file": "screenshots/operations-dispute-360.png",
+      "width": 360,
+      "height": 1292,
+      "bytes": 62571,
+      "sha256": "85d175fa794393ff344646693ddbdd6252f6952614b2c550bda500552c858572"
+    },
+    {
+      "file": "screenshots/operations-dispute-390.png",
+      "width": 390,
+      "height": 1244,
+      "bytes": 62645,
+      "sha256": "6d48885d3da8eeda22dcdc44ced013aeb3c39ca86e0a50eb068e5da49fa5b74f"
+    },
+    {
+      "file": "screenshots/operations-dispute-430.png",
+      "width": 430,
+      "height": 1244,
+      "bytes": 63895,
+      "sha256": "ca1dc6e9030ba64c049f28ede88d6209eea9f68c39403441c29e28f3b1e63fad"
+    },
+    {
+      "file": "screenshots/operations-grant-1440.png",
+      "width": 1440,
+      "height": 1535,
+      "bytes": 136256,
+      "sha256": "7f18b7890fb899e4c4026ae165eca7f50668be1bff52bd71a5c7ae65bcd6d354"
+    },
+    {
+      "file": "screenshots/operations-grant-360.png",
+      "width": 360,
+      "height": 1323,
+      "bytes": 65864,
+      "sha256": "63a6ce950887e9b44635a12d5019cb2e4cf1761d8c107e86afb6b5100b5b9518"
+    },
+    {
+      "file": "screenshots/operations-grant-390.png",
+      "width": 390,
+      "height": 1275,
+      "bytes": 66672,
+      "sha256": "d74cf3c042fc1b2a53d3afb6b57644516e46fa2c7559536f5dccf748070f2399"
+    },
+    {
+      "file": "screenshots/operations-grant-430.png",
+      "width": 430,
+      "height": 1275,
+      "bytes": 68614,
+      "sha256": "d45eb36f1387485e6cc6469c910af683b5077738283334a685cfb6e717466c3c"
+    },
+    {
+      "file": "screenshots/operations-report-1440.png",
+      "width": 1440,
+      "height": 1535,
+      "bytes": 129732,
+      "sha256": "7690af9f453c1bfbdc9a13997793a664073c6157e158fd4f95f932cd9abe5f2d"
+    },
+    {
+      "file": "screenshots/operations-report-360.png",
+      "width": 360,
+      "height": 1292,
+      "bytes": 64120,
+      "sha256": "8491ff00a162b0662fde4cc0d9d010b81edff0839b1b24be8ebfa37e1d64c264"
+    },
+    {
+      "file": "screenshots/operations-report-390.png",
+      "width": 390,
+      "height": 1244,
+      "bytes": 64083,
+      "sha256": "c6b1c7e2a7f1b983ba9e2158d9c6aff38d8c129b5d961756df40f38246c7ef5f"
+    },
+    {
+      "file": "screenshots/operations-report-430.png",
+      "width": 430,
+      "height": 1244,
+      "bytes": 65495,
+      "sha256": "57ae635d2d88cca2c6bca26068c530572556434d9b590a23889ce0552bc907b9"
+    },
+    {
+      "file": "screenshots/operations-subscription-1440.png",
+      "width": 1440,
+      "height": 1535,
+      "bytes": 129014,
+      "sha256": "39e4a340d432de9bc3d5224df1154fbcbc9d0513d6589c1ba922a776e30e7c15"
+    },
+    {
+      "file": "screenshots/operations-subscription-360.png",
+      "width": 360,
+      "height": 1302,
+      "bytes": 62783,
+      "sha256": "6b70867996190b6959b88f8e2d7b3296012e271c14ca32f6d112573b5e719b05"
+    },
+    {
+      "file": "screenshots/operations-subscription-390.png",
+      "width": 390,
+      "height": 1254,
+      "bytes": 63142,
+      "sha256": "1ce0e6915989e861665a33c1baa5d41a2bd8428c37dc1845d9cf7a2a29a49b39"
+    },
+    {
+      "file": "screenshots/operations-subscription-430.png",
+      "width": 430,
+      "height": 1254,
+      "bytes": 63887,
+      "sha256": "44031af913447f9d3b55bd72a1d629acafa338cb1b5bff514609da199d1b70b6"
+    },
+    {
+      "file": "screenshots/overview-1440.png",
+      "width": 1440,
+      "height": 1373,
+      "bytes": 146464,
+      "sha256": "08b8db7438b301a976dc9531ace18cd928364c96185c0293d0051791bb06e3db"
+    },
+    {
+      "file": "screenshots/overview-360.png",
+      "width": 360,
+      "height": 1612,
+      "bytes": 103273,
+      "sha256": "c835a9b9c016ee493084dbc9203ee7abd6d439d5a482b4e48075b3151d1a2e88"
+    },
+    {
+      "file": "screenshots/overview-390.png",
+      "width": 390,
+      "height": 1588,
+      "bytes": 103184,
+      "sha256": "9861e9f63c7814d004a6e836e301c060f011e8c2effb69081590fa6f74da2468"
+    },
+    {
+      "file": "screenshots/overview-430.png",
+      "width": 430,
+      "height": 1506,
+      "bytes": 102439,
+      "sha256": "a39cbee71ef951ac0603f7c6e7ea14e968bb22413e85c58046703c08a813060e"
+    },
+    {
+      "file": "screenshots/report-booking-performance-1440.png",
+      "width": 1440,
+      "height": 3626,
+      "bytes": 541342,
+      "sha256": "ef754423a48962d25b98988669c424ec6ba840ce4e11c1140a19c5f97eaff222"
+    },
+    {
+      "file": "screenshots/report-booking-performance-360.png",
+      "width": 360,
+      "height": 6018,
+      "bytes": 275023,
+      "sha256": "be2f3f0ced4246d83d900f11ba646d54217d5692729e634888edea08f5533989"
+    },
+    {
+      "file": "screenshots/report-booking-performance-390.png",
+      "width": 390,
+      "height": 5898,
+      "bytes": 303252,
+      "sha256": "3132eff34ae5e2c639a0d67f2094d600a53dc16786133463a1eb01d3a3b1180c"
+    },
+    {
+      "file": "screenshots/report-booking-performance-430.png",
+      "width": 430,
+      "height": 5754,
+      "bytes": 312685,
+      "sha256": "8310d9b63888152b290ed9c2c716479d3730414e57125e893c4f57c741724343"
+    },
+    {
+      "file": "screenshots/report-detail-1440.png",
+      "width": 1440,
+      "height": 1932,
+      "bytes": 206611,
+      "sha256": "1860b063e8dfe7ae6b52eaa42c5e0110dfb3fc3875c503df978cbe67ace13d55"
+    },
+    {
+      "file": "screenshots/report-detail-360.png",
+      "width": 360,
+      "height": 2294,
+      "bytes": 143775,
+      "sha256": "416617e5ae817571cb337c79f32f8a5cd204fbf5d9156c1ea0c92bb72d62a2c3"
+    },
+    {
+      "file": "screenshots/report-detail-390.png",
+      "width": 390,
+      "height": 2150,
+      "bytes": 140778,
+      "sha256": "13f0d408ba620b171eaf383d705cc32c2bf6cc4580b364eb430197e87d37253b"
+    },
+    {
+      "file": "screenshots/report-detail-430.png",
+      "width": 430,
+      "height": 2126,
+      "bytes": 141420,
+      "sha256": "3d01f2bea12ca2ca142241764812fdaf36c775cab5d1443d0ebdbce6c6b10b56"
+    },
+    {
+      "file": "screenshots/report-dispute-operations-1440.png",
+      "width": 1440,
+      "height": 1677,
+      "bytes": 236517,
+      "sha256": "d299a220e65c98ae5bc0aa2531bcfb5c4a0d66fd8b08f985adb2eb0a5be144aa"
+    },
+    {
+      "file": "screenshots/report-dispute-operations-360.png",
+      "width": 360,
+      "height": 2610,
+      "bytes": 172661,
+      "sha256": "40a5b92669337d753e9beb2f72d149c907db29a55ad9b628c7f9b40349d7cd99"
+    },
+    {
+      "file": "screenshots/report-dispute-operations-390.png",
+      "width": 390,
+      "height": 2514,
+      "bytes": 172598,
+      "sha256": "7bd8999b9080a3692f82d7962066f527ba1c6d32c7a9048206dc66d02356811b"
+    },
+    {
+      "file": "screenshots/report-dispute-operations-430.png",
+      "width": 430,
+      "height": 2418,
+      "bytes": 169079,
+      "sha256": "62c28aa436857bd586c01090fc18dcaecaa2829e0cc186976f6f127d8068daea"
+    },
+    {
+      "file": "screenshots/report-engagement-retention-1440.png",
+      "width": 1440,
+      "height": 17283,
+      "bytes": 3177320,
+      "sha256": "eb396419c28cb5c60862b353dd54f51f0915cbf400c8a0394a2ea7d186e2c356"
+    },
+    {
+      "file": "screenshots/report-engagement-retention-360.png",
+      "width": 360,
+      "height": 26723,
+      "bytes": 1706702,
+      "sha256": "ea865d5e5b376a3fa8c344746d8048395d094a109bbc610baa91ab37362caafd"
+    },
+    {
+      "file": "screenshots/report-engagement-retention-390.png",
+      "width": 390,
+      "height": 26579,
+      "bytes": 1895958,
+      "sha256": "9f53c0d4a172be3f7b0eb60a77844d629888073c7540e35a808f844bbda7bf59"
+    },
+    {
+      "file": "screenshots/report-engagement-retention-430.png",
+      "width": 430,
+      "height": 26507,
+      "bytes": 2113476,
+      "sha256": "eab885646dc27f5e3cf663217ad1b679913b19c666e877b3630441a3013471ee"
+    },
+    {
+      "file": "screenshots/report-moderation-operations-1440.png",
+      "width": 1440,
+      "height": 1677,
+      "bytes": 243314,
+      "sha256": "af3dd08764d1154658b4c8e0dd17f34388f9819eb18386ff5a4640bc6c5ad7e8"
+    },
+    {
+      "file": "screenshots/report-moderation-operations-360.png",
+      "width": 360,
+      "height": 2632,
+      "bytes": 176961,
+      "sha256": "22439e34a391ac841c6d936b660d515d7e87526302bd09413f6d0277740b9e39"
+    },
+    {
+      "file": "screenshots/report-moderation-operations-390.png",
+      "width": 390,
+      "height": 2536,
+      "bytes": 176665,
+      "sha256": "0a2fee5780aa3cfd86cae0de2bde853048d0f672d51114bb0373bb2175b63458"
+    },
+    {
+      "file": "screenshots/report-moderation-operations-430.png",
+      "width": 430,
+      "height": 2440,
+      "bytes": 173679,
+      "sha256": "1db65812797cca3574a7af281b4bebc207f9c041957256efacb27c151cac15f6"
+    },
+    {
+      "file": "screenshots/report-operational-health-1440.png",
+      "width": 1440,
+      "height": 2220,
+      "bytes": 313654,
+      "sha256": "31f7eaf3709f77868000b6f69f0f4ae7063ce17c10ccb07e2719e192416a06c3"
+    },
+    {
+      "file": "screenshots/report-operational-health-360.png",
+      "width": 360,
+      "height": 3089,
+      "bytes": 199481,
+      "sha256": "3420d0a732969ef0a44bef84974bc2393b3c611de1ea7d2785a6da1744ed74e5"
+    },
+    {
+      "file": "screenshots/report-operational-health-390.png",
+      "width": 390,
+      "height": 2993,
+      "bytes": 204909,
+      "sha256": "19c59638c6bb5b6f998732ff04fefdbed13218716fb00572101dfc74d40ea474"
+    },
+    {
+      "file": "screenshots/report-operational-health-430.png",
+      "width": 430,
+      "height": 2897,
+      "bytes": 205803,
+      "sha256": "a5409f1bebfd4db207bf1994239850b17e73fa03009b134174a83329fc611bcf"
+    },
+    {
+      "file": "screenshots/report-restrictions-appeals-1440.png",
+      "width": 1440,
+      "height": 1667,
+      "bytes": 234318,
+      "sha256": "c2a14bf5e372d91c008e5ce4ce9acf36582b94c5e31042f0bd59b8459ce1de38"
+    },
+    {
+      "file": "screenshots/report-restrictions-appeals-360.png",
+      "width": 360,
+      "height": 2639,
+      "bytes": 177989,
+      "sha256": "6f9f2f1ee19d1a7d0f3a93074ed21538ea0d126646b977ed73dfed0f4afbb96a"
+    },
+    {
+      "file": "screenshots/report-restrictions-appeals-390.png",
+      "width": 390,
+      "height": 2519,
+      "bytes": 176292,
+      "sha256": "e0511c0702919d5624b3f1b8666c170ffd59e1ed8a5a00939366a343940e3580"
+    },
+    {
+      "file": "screenshots/report-restrictions-appeals-430.png",
+      "width": 430,
+      "height": 2423,
+      "bytes": 171286,
+      "sha256": "00e6e9b480c47e34af3daaee34cc56e28a5051d711c44e2127e247619820891c"
+    },
+    {
+      "file": "screenshots/report-subscription-performance-1440.png",
+      "width": 1440,
+      "height": 1773,
+      "bytes": 265074,
+      "sha256": "9ee22286af7af121e7fbd15f1a7b42aa9dbbd0d6a60df26d8490ba692d0573ac"
+    },
+    {
+      "file": "screenshots/report-subscription-performance-360.png",
+      "width": 360,
+      "height": 2840,
+      "bytes": 196416,
+      "sha256": "f112c00016f6633e0c55a33bfc99931da7a2a5f5324226a847e66195d532e5a9"
+    },
+    {
+      "file": "screenshots/report-subscription-performance-390.png",
+      "width": 390,
+      "height": 2720,
+      "bytes": 195985,
+      "sha256": "aa485e228108e0c41f4dbdcce1f3a47eef34690a425ea4590118b7f562344efb"
+    },
+    {
+      "file": "screenshots/report-subscription-performance-430.png",
+      "width": 430,
+      "height": 2624,
+      "bytes": 192662,
+      "sha256": "2d3e5219ca4b31783a7f8dcfa0525583be28797a9cf1ebb9586afbc668608709"
+    },
+    {
+      "file": "screenshots/report-support-operations-1440.png",
+      "width": 1440,
+      "height": 1595,
+      "bytes": 227792,
+      "sha256": "5d006c27d14194d25545d32554afe7e572d16f736b2e05f11deffdb3dfbe28a5"
+    },
+    {
+      "file": "screenshots/report-support-operations-360.png",
+      "width": 360,
+      "height": 2519,
+      "bytes": 173802,
+      "sha256": "c38222d44b9b20e1b21871f96c8b31a7ac7a7fc934acb7ebff09862a0a976ab0"
+    },
+    {
+      "file": "screenshots/report-support-operations-390.png",
+      "width": 390,
+      "height": 2423,
+      "bytes": 172924,
+      "sha256": "ff90ef2d17aae278228e618b2426fccdb75d41d6aa5675d5550f1845dac12aa3"
+    },
+    {
+      "file": "screenshots/report-support-operations-430.png",
+      "width": 430,
+      "height": 2351,
+      "bytes": 168329,
+      "sha256": "07e12080923baadde73fda22fdc62d3b89c7d0c427cde9af88e516feca212a08"
+    },
+    {
+      "file": "screenshots/report-talent-growth-1440.png",
+      "width": 1440,
+      "height": 1729,
+      "bytes": 244593,
+      "sha256": "e6057e059f9b34633254bb5becd225ae72f049bff899edaaaedbed4ec60477a2"
+    },
+    {
+      "file": "screenshots/report-talent-growth-360.png",
+      "width": 360,
+      "height": 2700,
+      "bytes": 175013,
+      "sha256": "b1830816ad8767f8b006282daf008b1afb273920c516cb5b68f5c5c30593afbf"
+    },
+    {
+      "file": "screenshots/report-talent-growth-390.png",
+      "width": 390,
+      "height": 2604,
+      "bytes": 174342,
+      "sha256": "5395c7b86130513175333dc41e3af54cea7e6df67664573dc657753050ffe9e9"
+    },
+    {
+      "file": "screenshots/report-talent-growth-430.png",
+      "width": 430,
+      "height": 2508,
+      "bytes": 171697,
+      "sha256": "86f24a8c0a687d130fc0c7ce2e4a96d8e165163e23c50dcf7ba129a0ce34c587"
+    },
+    {
+      "file": "screenshots/report-user-growth-1440.png",
+      "width": 1440,
+      "height": 1780,
+      "bytes": 255172,
+      "sha256": "9414bb1f64d4fd9766a71696978e3b6cab7e459a37097bc2bae7ccb75ea55d70"
+    },
+    {
+      "file": "screenshots/report-user-growth-360.png",
+      "width": 360,
+      "height": 2773,
+      "bytes": 181052,
+      "sha256": "18d916cc9d2f1d21b9a631dc334cbea5cdc3d90ceb829bab615f4fed40953053"
+    },
+    {
+      "file": "screenshots/report-user-growth-390.png",
+      "width": 390,
+      "height": 2653,
+      "bytes": 179986,
+      "sha256": "4c561dfe42ec1b9f96c969099bced1bc48503150d7e07c549dc3747c7fd057cb"
+    },
+    {
+      "file": "screenshots/report-user-growth-430.png",
+      "width": 430,
+      "height": 2557,
+      "bytes": 179102,
+      "sha256": "fa0faf5b0dd6579de3653bcaf09b079e85a16a2460fd839f7381cd45be2d95aa"
+    },
+    {
+      "file": "screenshots/report-verification-operations-1440.png",
+      "width": 1440,
+      "height": 1677,
+      "bytes": 242524,
+      "sha256": "a1be932a09d22c3ad53639ba4e2411d2a300dd7797af6ec2f212aba17c302100"
+    },
+    {
+      "file": "screenshots/report-verification-operations-360.png",
+      "width": 360,
+      "height": 2632,
+      "bytes": 178114,
+      "sha256": "feebfb64f07b52dca1ef99cc25e384e56449d386b9edd851f702a5ab3b6874a7"
+    },
+    {
+      "file": "screenshots/report-verification-operations-390.png",
+      "width": 390,
+      "height": 2536,
+      "bytes": 177255,
+      "sha256": "a0078af8069069a44ef6909595ea30d3b7db315701c622397d400802eceeaf1b"
+    },
+    {
+      "file": "screenshots/report-verification-operations-430.png",
+      "width": 430,
+      "height": 2440,
+      "bytes": 173597,
+      "sha256": "2573777b59a35fc57163bffcddecef18012bd5cd30310be54943ef585006441d"
+    },
+    {
+      "file": "screenshots/report-verified-financial-metrics-1440.png",
+      "width": 1440,
+      "height": 2800,
+      "bytes": 415342,
+      "sha256": "79c7abddd8b83ed28836690068cddd4a01f4cb20164d9c6193663197e1156995"
+    },
+    {
+      "file": "screenshots/report-verified-financial-metrics-360.png",
+      "width": 360,
+      "height": 3930,
+      "bytes": 239295,
+      "sha256": "1164a9780849ba6758e95cb884eca42f6256b2c0ce945e9630e14fe3c963981d"
+    },
+    {
+      "file": "screenshots/report-verified-financial-metrics-390.png",
+      "width": 390,
+      "height": 3786,
+      "bytes": 244016,
+      "sha256": "cd254cade48419788bf73cc06398cc58999603206acdd27ddc6eba21d10b7556"
+    },
+    {
+      "file": "screenshots/report-verified-financial-metrics-430.png",
+      "width": 430,
+      "height": 3738,
+      "bytes": 249298,
+      "sha256": "47ca5ab78cd4d778d7a4eaf090ee5f991618d026825a73a67620fe510a7aa60b"
+    },
+    {
+      "file": "screenshots/reports-1440.png",
+      "width": 1440,
+      "height": 1637,
+      "bytes": 248432,
+      "sha256": "67464818cc9cb93f225ec6ec787cdfdf60ee9a5bb98d4c4deb99a8e80b0526ec"
+    },
+    {
+      "file": "screenshots/reports-360.png",
+      "width": 360,
+      "height": 3608,
+      "bytes": 210408,
+      "sha256": "2f51fa4a5ad4cc7008be256e2814f99393e72cfeebb2d2cc610a25e1633bc85a"
+    },
+    {
+      "file": "screenshots/reports-390.png",
+      "width": 390,
+      "height": 3392,
+      "bytes": 209062,
+      "sha256": "b18dcddf50bb731fd5c241b2c8a73f2a128faa3c82265a649659cd27c5d4df9e"
+    },
+    {
+      "file": "screenshots/reports-430.png",
+      "width": 430,
+      "height": 3296,
+      "bytes": 207937,
+      "sha256": "dd0c0918558c4be4cdf0b35c3813982b2eafb56e57847b1cba2f06a8cdb44ae2"
+    },
+    {
+      "file": "screenshots/subscription-detail-1440.png",
+      "width": 1440,
+      "height": 1535,
+      "bytes": 164118,
+      "sha256": "dd27984b7ea756a47509911e63abc810eff2f9aed969cc9e3ed31d575738abc2"
+    },
+    {
+      "file": "screenshots/subscription-detail-360.png",
+      "width": 360,
+      "height": 1654,
+      "bytes": 103842,
+      "sha256": "ae01f30001663aa7a65480bbd0f6922a3da9226790664283599a12452f5ec280"
+    },
+    {
+      "file": "screenshots/subscription-detail-390.png",
+      "width": 390,
+      "height": 1534,
+      "bytes": 101484,
+      "sha256": "5aff0b780baec17f1ad64f4b5d1d88d9639df7ec52aa2821fffed87850cd6fe1"
+    },
+    {
+      "file": "screenshots/subscription-detail-430.png",
+      "width": 430,
+      "height": 1534,
+      "bytes": 102432,
+      "sha256": "5dc47c94c894d50ad29a73e57e185f9c7aedec53b6728e8639a2f0bb7fab51c3"
+    },
+    {
+      "file": "screenshots/support-1440.png",
+      "width": 1440,
+      "height": 1535,
+      "bytes": 133733,
+      "sha256": "0cc8a12381093de036bea8fbbe46ffa0fb7cdd5879802b50019948fb5442ebe2"
+    },
+    {
+      "file": "screenshots/support-360.png",
+      "width": 360,
+      "height": 1219,
+      "bytes": 70920,
+      "sha256": "71ccc7fcfaec196df20a35ae21855a195b919d655f17a69a58dfa1685792cfa5"
+    },
+    {
+      "file": "screenshots/support-390.png",
+      "width": 390,
+      "height": 1171,
+      "bytes": 71173,
+      "sha256": "a593d0265b6fb7df5501a0d57406c32fb11b96983b38248851037203ed556305"
+    },
+    {
+      "file": "screenshots/support-430.png",
+      "width": 430,
+      "height": 1171,
+      "bytes": 70235,
+      "sha256": "120707db8e7f9182a03d0ca934c871f445dd44718de135098bfdc8821bae6ee2"
+    },
+    {
+      "file": "screenshots/support-detail-1440.png",
+      "width": 1440,
+      "height": 2446,
+      "bytes": 260072,
+      "sha256": "544fbe3e33cc7692f59de40b77d60632a2e44668eed24e1f829daf26125abfd8"
+    },
+    {
+      "file": "screenshots/support-detail-360.png",
+      "width": 360,
+      "height": 1000,
+      "bytes": 42255,
+      "sha256": "8bb0cc43e5c5efab38a65a2c3f80fcfc38a01632b69ea990d8812095280bc4d0"
+    },
+    {
+      "file": "screenshots/support-detail-390.png",
+      "width": 390,
+      "height": 1953,
+      "bytes": 133505,
+      "sha256": "896c0d99ddf2613fe72aa130c6bdaaf2eecacb8f416e0bb78466b99e17748e6e"
+    },
+    {
+      "file": "screenshots/support-detail-430.png",
+      "width": 430,
+      "height": 2846,
+      "bytes": 194819,
+      "sha256": "56916189e9ae2e4168d7bb15a560d5e2f613926098a0c2ac41288627780a780d"
+    },
+    {
+      "file": "screenshots/support-privacy-1440.png",
+      "width": 1440,
+      "height": 2011,
+      "bytes": 232346,
+      "sha256": "c94cc1ac0c3e2f08c1a92cad2c634f984199f6111f52ad635841380194cf93b7"
+    },
+    {
+      "file": "screenshots/support-privacy-360.png",
+      "width": 360,
+      "height": 3446,
+      "bytes": 199494,
+      "sha256": "9b8e552d070a543dfbf7f1e74066e8a370a076e82bb2f90ceddf137b596391df"
+    },
+    {
+      "file": "screenshots/support-privacy-390.png",
+      "width": 390,
+      "height": 3299,
+      "bytes": 196092,
+      "sha256": "05607aeb0bd30295463c1d814dff166c451056388e76e28dcd253caeb790d698"
+    },
+    {
+      "file": "screenshots/support-privacy-430.png",
+      "width": 430,
+      "height": 3203,
+      "bytes": 192029,
+      "sha256": "27c84afd69b16590bef37f936e0a5d1f95916f7fa20a6eec1fcd111c258de464"
+    },
+    {
+      "file": "../overview-1440.png",
+      "width": 1440,
+      "height": 1535,
+      "bytes": 156033,
+      "sha256": "91ffb29115d07cdde48d8172db98c833befdab37614b6014aad5547acc961a9a"
+    },
+    {
+      "file": "../overview-360.png",
+      "width": 360,
+      "height": 1695,
+      "bytes": 108578,
+      "sha256": "b0d17f82afbea4ef5cc32f8a4d1f9f498bc63a74bcdcabeaa9cdc88a6626b631"
+    },
+    {
+      "file": "../overview-390.png",
+      "width": 390,
+      "height": 1630,
+      "bytes": 108302,
+      "sha256": "34bfa31c16ee591d32793c738c86ad29d0035f81164df245172c815124061b59"
+    },
+    {
+      "file": "../overview-430.png",
+      "width": 430,
+      "height": 1547,
+      "bytes": 107791,
+      "sha256": "d9841d159e5cbe6c65bc6f4771342c1beeacc41c89af201ee82403c53d87df6f"
+    }
+  ]
+}
