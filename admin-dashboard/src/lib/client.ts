@@ -43,6 +43,7 @@ export interface Principal {
     exports?: boolean;
     support?: boolean;
     billing?: boolean;
+    investigation_sources?: boolean;
   };
 }
 export interface AdminSession {

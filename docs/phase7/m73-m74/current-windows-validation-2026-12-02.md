@@ -61,6 +61,7 @@ foreach ($script in @('typecheck','lint','format','test:coverage','build')) {
 }
 # Real local Next BFF / Spring / JWT-JWKS / PostgreSQL. Runner resets synthetic fixtures.
 # Uses installed Playwright browser by default; do not copy Linux executable paths to Windows.
+Remove-Item Env:CASTLY_ADMIN_TEST_GROUP -ErrorAction SilentlyContinue
 npm --prefix .\admin-dashboard run test:integration *> .\local-validation\admin-browser.log
 if ($LASTEXITCODE -ne 0) { Get-Content .\local-validation\admin-browser.log -Tail 80; throw 'Admin browser failed' }
 
@@ -118,3 +119,5 @@ if ($LASTEXITCODE -ne 0) { throw 'Real Spring/JWT/PostgreSQL mobile workflows fa
 ```
 
 The first runner intercepts HTTP; the second starts actual local Spring and resets disposable PostgreSQL. Both use the same connected Expo export, run sequentially, and do not contact hosted services. Stop the static preview with Ctrl+C. Remove temporary environment settings or close the fixture terminals afterward. Native-device and hosted production certification remain separate Phase 8 gates.
+
+The default admin integration command now runs four sequential fresh fixture lifecycles: identity (2 scenarios), users (3), operations (1), sources (1). This preserves the existing global authentication and per-actor private-operation quotas. Each group receives a new local Spring/Next/Auth/PostgreSQL fixture lifecycle, never a production counter reset. Browser HTML reports are in the runner machine temporary directory under castly-admin-e2e-reports/{identity,users,operations,sources}. CASTLY_ADMIN_TEST_GROUP is diagnostic only; clear it for complete validation. The sources group uses the already-provisioned synthetic administrator39 and waits for MFA completion before navigating.

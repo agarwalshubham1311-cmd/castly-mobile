@@ -8,6 +8,31 @@ import { fileURLToPath } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
 const admin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   root = path.resolve(admin, '..');
+// Independent fixture lifecycles keep real authentication and private-operation quotas intact.
+// Never reset live counters or increase production limits to fit a larger browser suite.
+const groups = {
+  identity: 'real MFA/JWT/session|guest and MFA-authenticated',
+  users: 'M7[.]2',
+  operations: 'M73 and M74',
+  sources: 'purpose-scoped investigation',
+};
+const group = process.env.CASTLY_ADMIN_TEST_GROUP;
+if (!group) {
+  for (const name of Object.keys(groups)) {
+    console.log(`Running independent admin integration fixture: ${name}`);
+    const child = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], {
+      cwd: root,
+      env: { ...process.env, CASTLY_ADMIN_TEST_GROUP: name },
+      stdio: 'inherit',
+    });
+    if (child.status !== 0) process.exit(child.status ?? 1);
+  }
+  console.log(
+    'PASS all four sequential admin integration fixture groups; production quotas unchanged.',
+  );
+  process.exit(0);
+}
+if (!Object.hasOwn(groups, group)) throw new Error('Unknown admin integration fixture group');
 const origin = 'http://127.0.0.1:3017',
   authOrigin = 'http://127.0.0.1:19198',
   apiOrigin = 'http://127.0.0.1:19180';
@@ -81,25 +106,27 @@ const fixture = http.createServer(async (req, res) => {
   if (url.pathname.endsWith('/token')) {
     if (body.password !== 'local-fixture-only') return res.writeHead(400).end('{}');
     id =
-      body.email === 'support-owner@example.test'
-        ? uid(2)
-        : body.email === 'super@example.test'
-          ? uid(31)
-          : body.email === 'operations@example.test'
-            ? uid(36)
-            : body.email === 'restricted@example.test'
-              ? uid(87)
-              : body.email === 'm72-moderator@example.test'
-                ? uid(43)
-                : body.email === 'moderator@example.test'
-                  ? uid(32)
-                  : body.email === 'support@example.test'
-                    ? uid(33)
-                    : body.email === 'analyst@example.test'
-                      ? uid(34)
-                      : body.email === 'invitee@example.test'
-                        ? uid(40)
-                        : uid(1);
+      body.email === 'source-review@example.test'
+        ? uid(39)
+        : body.email === 'support-owner@example.test'
+          ? uid(2)
+          : body.email === 'super@example.test'
+            ? uid(31)
+            : body.email === 'operations@example.test'
+              ? uid(36)
+              : body.email === 'restricted@example.test'
+                ? uid(87)
+                : body.email === 'm72-moderator@example.test'
+                  ? uid(43)
+                  : body.email === 'moderator@example.test'
+                    ? uid(32)
+                    : body.email === 'support@example.test'
+                      ? uid(33)
+                      : body.email === 'analyst@example.test'
+                        ? uid(34)
+                        : body.email === 'invitee@example.test'
+                          ? uid(40)
+                          : uid(1);
     return res.end(
       JSON.stringify({ access_token: token(id), refresh_token: 'local-' + id, expires_in: 3600 }),
     );
@@ -267,6 +294,27 @@ try {
       ),
     },
   );
+  run(
+    'docker',
+    [
+      'exec',
+      '-i',
+      'castly-spring-test-db',
+      'psql',
+      '-U',
+      'postgres',
+      '-d',
+      'castly_spring_test',
+      '-v',
+      'ON_ERROR_STOP=1',
+    ],
+    {
+      input: fs.readFileSync(
+        path.join(root, 'backend/scripts/investigation-browser-fixtures.sql'),
+        'utf8',
+      ),
+    },
+  );
   java = spawn(
     process.env.CASTLY_JAVA ?? 'java',
     ['-jar', path.join(root, 'backend/target/castly-api-0.1.0-SNAPSHOT.jar')],
@@ -283,6 +331,7 @@ try {
         CASTLY_ADMIN_ENABLED: 'true',
         CASTLY_ADMIN_USERS_ENABLED: 'true',
         CASTLY_ADMIN_OPERATIONS_ENABLED: 'true',
+        CASTLY_ADMIN_INVESTIGATION_SOURCES_ENABLED: 'true',
         CASTLY_SUPPORT_ENABLED: 'true',
         CASTLY_BILLING_OPERATIONS_ENABLED: 'true',
         CASTLY_RETENTION_WORKER_ENABLED: 'false',
@@ -339,8 +388,19 @@ try {
   await ready(origin + '/login');
   const test = spawn(
     process.execPath,
-    [path.join(admin, 'node_modules/@playwright/test/cli.js'), 'test'],
-    { cwd: admin, env: { ...process.env, CASTLY_ADMIN_TEST_URL: origin }, stdio: 'inherit' },
+    [path.join(admin, 'node_modules/@playwright/test/cli.js'), 'test', '--grep', groups[group]],
+    {
+      cwd: admin,
+      env: {
+        ...process.env,
+        CASTLY_ADMIN_TEST_URL: origin,
+        CASTLY_ADMIN_TEST_OUTPUT:
+          process.env.CASTLY_ADMIN_TEST_OUTPUT ??
+          path.join(os.tmpdir(), 'castly-admin-e2e-results', group),
+        PLAYWRIGHT_HTML_OUTPUT_DIR: path.join(os.tmpdir(), 'castly-admin-e2e-reports', group),
+      },
+      stdio: 'inherit',
+    },
   );
   process.exitCode = await new Promise((r) => test.on('exit', r));
   if (process.exitCode === 0) {
@@ -357,8 +417,8 @@ try {
       '-c',
       "select count(*) from public.trust_audit_logs where action='portfolio.preview_issued' and resource_id='72800000-0000-0000-0000-000000000002'",
     ]);
-    if (audit.trim() !== '1')
-      throw new Error('Successful portfolio preview must have exactly one committed source audit');
+    if (audit.trim() !== (group === 'users' ? '1' : '0'))
+      throw new Error('Portfolio preview audit must match its owning scenario group exactly');
   }
 } finally {
   for (const child of [next, java])

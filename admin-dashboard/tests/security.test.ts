@@ -268,3 +268,29 @@ test('finance case proxy permits scoped coordination without provider authority'
   assert.equal(allowedBackend('GET', `operations/billing/cases/${id}/notes`), true);
   assert.equal(allowedBackend('POST', `operations/billing/cases/${id}/notes`), false);
 });
+
+test('investigation source proxy allows only bounded source reads and rejects write or arbitrary adapters', () => {
+  const uuid = '00000000-0000-0000-0000-000000000001';
+  for (const kind of [
+    'access-denials',
+    'booking-misconduct',
+    'verification-inconsistencies',
+    'billing-anomalies',
+    'account-compromise',
+    'restriction-history',
+  ]) {
+    const ref = kind === 'access-denials' ? '123' : uuid;
+    for (const suffix of ['', '/' + ref, '/' + ref + '/related']) {
+      const path = `operations/investigations/sources/${kind}${suffix}`;
+      assert.equal(allowedBackend('GET', path), true);
+      for (const verb of ['POST', 'PATCH', 'DELETE'])
+        assert.equal(allowedBackend(verb, path), false);
+    }
+  }
+  for (const path of [
+    'operations/investigations/sources/secrets',
+    `operations/investigations/sources/billing-anomalies/${uuid}/replay`,
+    'operations/investigations/sources/access-denials/../../../principals',
+  ])
+    assert.equal(allowedBackend('GET', path), false);
+});

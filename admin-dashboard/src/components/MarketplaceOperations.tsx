@@ -367,12 +367,19 @@ export function SupportDirectory({ investigation = false }: { investigation?: bo
     <>
       <p className="eyebrow">Operations / Support</p>
       <h1>{investigation ? 'Trust investigations' : 'Support cases'}</h1>
+      {investigation && me.modules?.investigation_sources && (
+        <p>
+          <Link className="underline" href="/investigations/sources">
+            Review independently authorized investigation sources
+          </Link>
+        </p>
+      )}
       {allowed && (
         <CreateOperationalCase investigation={investigation} onCreated={() => result.retry()} />
       )}
       <p>
-        Operational coordination. SLA targets are unconfigured; no deadlines or penalties are
-        inferred.
+        Operational coordination uses recorded case history and approved internal SLA targets. No
+        automated penalty follows a deadline; confidential investigations retain separate access.
       </p>
       <Notice allowed={allowed} {...result} />
       {allowed && (

@@ -1,0 +1,8 @@
+{
+  "historical_reference": "88788f0243a41aa655726cf8b0ff5a4a5b96f70f",
+  "historical_migrations_byte_identical": 45,
+  "apply_after": "20261202150000_enforcement_operational_inventory.sql",
+  "forward_file": "supabase/migrations/20261203100000_investigation_source_boundaries.sql",
+  "sha256": "a9603c90f2bf11fe7c050701254203fa75032f0181c1720c6546b90fb7a6d8f7",
+  "hosted_execution": "NOT AUTHORIZED / NOT PERFORMED"
+}

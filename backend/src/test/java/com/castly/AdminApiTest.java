@@ -30,6 +30,7 @@ import org.springframework.test.web.servlet.*;
       "castly.admin.enabled=true",
       "castly.admin.users-enabled=true",
       "castly.admin.operations-enabled=true",
+      "castly.admin.investigation-sources-enabled=true",
       "castly.billing.operations-enabled=true",
       "castly.support.enabled=true",
       "castly.admin.analytics-enabled=true",
@@ -2313,6 +2314,79 @@ class AdminApiTest {
     }
     accountCommand(31,manager,one,"ENFORCE",enforcementPayload(0,"RESTRICTED",24),command).andExpect(status().isOk());
     call("GET","/operations/workload",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.numeric.active_restrictions").value(2));
+  }
+
+  @Test void investigationDenialAdapterRequiresTrustAuditAndRecentMfaWithoutLeakingAuditPayloads() throws Exception {
+    String manager=login(31),moderator=login(32),support=login(33),finance=login(35);
+    call("GET","/principals",32,moderator,null).andExpect(status().isForbidden());
+    String base="/operations/investigations/sources/access-denials";
+    var page=object(call("GET",base+"?limit=1",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].classification").value("VERIFIED_OBSERVATION")));
+    @SuppressWarnings("unchecked") var items=(List<Map<String,Object>>)page.get("items");String ref=items.getFirst().get("reference").toString();
+    String body=call("GET",base+"/"+ref,31,manager,null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    for(String secret:List.of("ip_fingerprint","agent_family","actor_id","before_state","after_state",u(32)))assertFalse(body.contains(secret));
+    call("GET",base,32,moderator,null).andExpect(status().isForbidden());call("GET",base,33,support,null).andExpect(status().isForbidden());call("GET",base,35,finance,null).andExpect(status().isForbidden());
+    call("GET",base,31,manager,null,"aal2",400).andExpect(status().isForbidden());
+    call("GET",base+"?limit=51",31,manager,null).andExpect(status().isBadRequest());call("GET",base+"?after=not-a-number",31,manager,null).andExpect(status().isBadRequest());
+    call("GET",base+"/9223372036854775808",31,manager,null).andExpect(status().isBadRequest());
+    call("POST",base,31,manager,"{}").andExpect(status().isMethodNotAllowed());
+  }
+
+  @Test void investigationBookingAndRestrictionAdaptersKeepAllegationsSeparateAndCorrelationScoped() throws Exception {
+    String manager=login(31),moderator=login(32);String booking=UUID.randomUUID().toString();
+    owner("insert into public.talent_profiles(id,display_name,category_id,city,day_rate,bio,published) values('"+u(2)+"','Synthetic source talent','actors','Public source region',1000,'Public fixture',true) on conflict(id) do update set published=true;insert into public.bookings(id,client_id,talent_id,project_type,proposed_date,location,requirements,indicative_budget) values('"+booking+"','"+u(1)+"','"+u(2)+"','Synthetic investigation',current_date+1,'Private address not returned','Private requirements not returned',1000);");
+    mvc.perform(post("/api/v1/bookings/"+booking+"/cancel").with(jwt().jwt(j->j.subject(u(1)))).contentType("application/json").content("{\"code\":\"SAFETY_CONCERN\",\"explanation\":\"Private voluntary allegation never copied into source view\"}")).andExpect(status().isOk());
+    var decision=object(accountCommand(31,manager,2,"ENFORCE",enforcementPayload(0,"RESTRICTED",24)).andExpect(status().isOk()));String reference=decision.get("resource_id").toString();
+    String base="/operations/investigations/sources/";
+    String observation=call("GET",base+"booking-misconduct/"+booking,31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.classification").value("ALLEGATION")).andReturn().getResponse().getContentAsString();
+    assertFalse(observation.contains("Private voluntary"));assertFalse(observation.contains("Private address"));assertFalse(observation.contains(u(1)));assertFalse(observation.contains(u(2)));
+    call("GET",base+"account-compromise/"+reference,31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.classification").value("ADMINISTRATIVE_FINDING"));
+    call("GET",base+"restriction-history/"+reference,32,moderator,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.code").value("ACCOUNT_COMPROMISE"));
+    String related=call("GET",base+"restriction-history/"+reference+"/related",32,moderator,null).andExpect(status().isOk()).andExpect(jsonPath("$.groups[?(@.source_kind=='billing-anomalies')]").isEmpty()).andExpect(jsonPath("$.groups[?(@.source_kind=='access-denials')]").isEmpty()).andExpect(jsonPath("$.groups[?(@.source_kind=='booking-misconduct')]").isEmpty()).andReturn().getResponse().getContentAsString();
+    assertFalse(related.contains(u(2)));assertFalse(related.contains("Protective account security hold"));assertFalse(related.contains("Confidential local investigation"));
+    call("GET",base+"booking-misconduct/"+booking,32,moderator,null).andExpect(status().isForbidden());
+  }
+
+  @Test void investigationVerificationAdapterRetainsOriginalRosterExpiryAndUnknownHistoricalTime() throws Exception {
+    String manager=login(31);String base="/operations/investigations/sources/verification-inconsistencies";
+    owner("delete from trust_private.reviewers where user_id='"+u(31)+"' and scope='verification';insert into public.talent_profiles(id,display_name,category_id,city,day_rate,bio,published) values('"+u(2)+"','Synthetic observed facts','actors','Public source region',1000,'Original approved facts',true) on conflict(id) do update set bio='Original approved facts';insert into public.creator_verification_badges(user_id,verified_until,portfolio_reviewed,profile_facts) select id,now()+interval '1 day',true,trust_private.review_facts(t) from public.talent_profiles t where id='"+u(2)+"' on conflict(user_id) do update set verified_until=excluded.verified_until,portfolio_reviewed=true,profile_facts=excluded.profile_facts;update public.talent_profiles set bio='Changed current public facts' where id='"+u(2)+"';");
+    call("GET",base,31,manager,null).andExpect(status().isForbidden());
+    owner("insert into trust_private.reviewers(user_id,scope) values('"+u(31)+"','verification');");
+    try {
+      call("GET",base+"/"+u(2),31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.recorded_at").isEmpty()).andExpect(jsonPath("$.record.time_status").value("UNAVAILABLE_HISTORICAL_TIME")).andExpect(jsonPath("$.record.code").value("APPROVED_PROFILE_FACTS_CHANGED"));
+      owner("delete from trust_private.reviewers where user_id='"+u(31)+"' and scope='verification';");
+      call("GET",base+"/"+u(2),31,manager,null).andExpect(status().isForbidden());
+      owner("insert into trust_private.reviewers(user_id,scope) values('"+u(31)+"','verification');");
+      owner("update public.creator_verification_badges set verified_until=now()-interval '1 second' where user_id='"+u(2)+"';");
+      call("GET",base+"/"+u(2),31,manager,null).andExpect(status().isNotFound());
+    }finally {owner("delete from trust_private.reviewers where user_id='"+u(31)+"' and scope='verification';");}
+  }
+
+  @Test void investigationBillingAdapterReturnsOnlyObservedFailuresAndFinanceScopedCaseReferences() throws Exception {
+    UUID actor=UUID.fromString(u(2));String key=com.castly.subscription.GooglePlayService.hash(UUID.randomUUID().toString()),ref=com.castly.subscription.GooglePlayService.hash("Private source provider token");
+    assertThrows(org.springframework.web.server.ResponseStatusException.class,()->billing.execute(actor,"VERIFY",key,ref,ref,db->{throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,"Private provider failure details never returned");}));
+    String operation=data.as(actor,db->{db.sql("select set_config('castly.billing.source','google',true)").query().singleRow();return db.sql("select id::text from billing_private.processing where request_key=:key").param("key",key).query(String.class).single();});
+    String manager=login(31),moderator=login(32),finance=login(35),base="/operations/investigations/sources/billing-anomalies";
+    call("POST","/operations/billing/"+operation+"/cases",35,finance,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"priority","NORMAL","note","Private finance finding must not appear in source adapter"))).andExpect(status().isOk());
+    String response=call("GET",base+"/"+operation,31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.state").value("RETRYABLE_FAILURE")).andExpect(jsonPath("$.record.classification").value("VERIFIED_OBSERVATION")).andExpect(jsonPath("$.related_cases.length()").value(1)).andReturn().getResponse().getContentAsString();
+    for(String hidden:List.of(ref,key,"Private finance finding","Private provider failure","subject_user","provider_ref","payload_digest"))assertFalse(response.contains(hidden));
+    call("GET",base,32,moderator,null).andExpect(status().isForbidden());call("GET",base,35,finance,null).andExpect(status().isForbidden());
+    call("GET",base+"?after=forged",31,manager,null).andExpect(status().isBadRequest());
+    billing.execute(actor,"VERIFY",key,ref,ref,db->true);
+    call("GET",base+"/"+operation,31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.state").value("SUCCEEDED")).andExpect(jsonPath("$.record.code").value("PRIOR_PROCESSING_FAILURE_RECORDED")).andExpect(jsonPath("$.timeline[?(@.event=='RETRYABLE_FAILURE')]").isNotEmpty());
+  }
+
+  @Test void duplicateInvestigationCreationIsConcurrentSafeWithoutExpandingReviewAuthority() throws Exception {
+    String manager=login(31),moderator=login(32),support=login(33),report=coordinationReport();
+    String first=json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"report_id",report,"priority","NORMAL")),second=json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"report_id",report,"priority","NORMAL"));
+    var start=new CountDownLatch(1);var winner=new java.util.concurrent.atomic.AtomicInteger();var id=new java.util.concurrent.atomic.AtomicReference<String>();
+    try(var executor=Executors.newVirtualThreadPerTaskExecutor()) {
+      var a=executor.submit(()->{assertTrue(start.await(10,TimeUnit.SECONDS));var result=call("POST","/operations/investigations",31,manager,first);int status=result.andReturn().getResponse().getStatus();if(status==200){winner.set(31);id.set(object(result).get("id").toString());}return status;});
+      var b=executor.submit(()->{assertTrue(start.await(10,TimeUnit.SECONDS));var result=call("POST","/operations/investigations",32,moderator,second);int status=result.andReturn().getResponse().getStatus();if(status==200){winner.set(32);id.set(object(result).get("id").toString());}return status;});
+      start.countDown();var states=new ArrayList<>(List.of(a.get(20,TimeUnit.SECONDS),b.get(20,TimeUnit.SECONDS)));Collections.sort(states);assertEquals(List.of(200,409),states);
+    }
+    call("POST","/operations/investigations",winner.get(),winner.get()==31?manager:moderator,winner.get()==31?first:second).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.get()));
+    call("POST","/operations/investigations",33,support,first).andExpect(status().isForbidden());
+    owner("do $$begin if(select count(*) from admin_private.support_cases where category='investigation' and resource_id='"+report+"')<>1 then raise exception 'Duplicate investigation committed';end if;if(select count(*) from admin_private.case_events where case_id='"+id.get()+"')<>1 then raise exception 'Failed duplicate leaked case history';end if;end$$;");
   }
 
   @Test void engagementWindowsAreDistinctSuppressedScopedAndWithdrawnTransactionally() throws Exception {

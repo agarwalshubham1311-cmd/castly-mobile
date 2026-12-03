@@ -805,3 +805,77 @@ test('M73 and M74 real BFF operations, confidential cases, suppressed analytics 
     });
   }
 });
+
+test('purpose-scoped investigation source detail and correlation retain private boundaries', async ({
+  page,
+}) => {
+  await signin(page, 'source-review@example.test');
+  await expect(page.getByRole('heading', { name: 'Administrator overview' })).toBeVisible();
+  await page.goto('/investigations/sources');
+  await expect(
+    page.getByRole('heading', { name: 'Investigation sources', exact: true }),
+  ).toBeVisible();
+  const listingDir =
+    process.env.CASTLY_ADMIN_SCREENSHOT_DIR ??
+    path.join(process.cwd(), '../artifacts/phase7/m73-m74/screenshots');
+  fs.mkdirSync(listingDir, { recursive: true });
+  for (const [width, height] of [
+    [360, 800],
+    [390, 844],
+    [430, 932],
+    [1440, 1000],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      .toBe(true);
+    expect(
+      (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations,
+    ).toEqual([]);
+    await page.screenshot({
+      path: path.join(listingDir, `investigations-sources-${width}.png`),
+      fullPage: true,
+    });
+  }
+  await page.getByRole('button', { name: 'Inspect source', exact: true }).first().click();
+  await expect(
+    page.getByRole('heading', { name: 'Recorded source timeline', exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Review bounded related source observations', exact: true })
+    .click();
+  await expect(
+    page.getByRole('heading', { name: 'Bounded correlated timeline', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
+  await expect(page.getByText('fixture-private-fingerprint', { exact: false })).toHaveCount(0);
+  expect(
+    (
+      await page.request.post('/api/backend/operations/investigations/sources/access-denials', {
+        data: {},
+      })
+    ).status(),
+  ).toBe(404);
+  const dir =
+    process.env.CASTLY_ADMIN_SCREENSHOT_DIR ??
+    path.join(process.cwd(), '../artifacts/phase7/m73-m74/screenshots');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [width, height] of [
+    [360, 800],
+    [390, 844],
+    [430, 932],
+    [1440, 1000],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      .toBe(true);
+    expect(
+      (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations,
+    ).toEqual([]);
+    await page.screenshot({
+      path: path.join(dir, `investigation-source-detail-${width}.png`),
+      fullPage: true,
+    });
+  }
+});
