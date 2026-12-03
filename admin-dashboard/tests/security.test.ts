@@ -48,6 +48,10 @@ test('unsafe origins cannot pass CSRF check', () => {
 });
 test('query keys and bytes remain bounded', () => {
   assert.equal(
+    cleanQuery(new URLSearchParams({ cancellationCode: 'SAFETY_CONCERN' })),
+    'cancellationCode=SAFETY_CONCERN',
+  );
+  assert.equal(
     cleanQuery(new URLSearchParams({ limit: '25', after: '123' })),
     'limit=25&after=123',
   );

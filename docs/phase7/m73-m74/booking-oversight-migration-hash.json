@@ -1,0 +1,7 @@
+{
+  "historical_reference": "9000b3cc9ca8f143ab84ace3e7824b83c51f9668",
+  "historical_migrations_byte_identical": 47,
+  "forward_file": "supabase/migrations/20261203120000_booking_oversight_filters.sql",
+  "sha256": "601a9c135172fb0bf027c32e7c98cc13626de2bb8a45bddaabad7226f23c89b8",
+  "hosted_execution": "NOT PERFORMED"
+}

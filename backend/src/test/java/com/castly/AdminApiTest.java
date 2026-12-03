@@ -2636,4 +2636,46 @@ class AdminApiTest {
     assertEquals(12,seen.size());assertTrue(pages>1,"Byte budget must split long Unicode findings");
   }
 
+  @Test void bookingOversightFiltersOnlyRecordedCodesAndNeverCopiesPrivateExplanations() throws Exception {
+    String manager=login(31),booking=UUID.randomUUID().toString(),other=UUID.randomUUID().toString();
+    owner("insert into public.talent_profiles(id,display_name,category_id,city,day_rate,bio,published) values('"+u(2)+"','Synthetic oversight talent','actors','Public Pune',1000,'Synthetic',true) on conflict(id) do update set published=true;insert into public.bookings(id,client_id,talent_id,project_type,proposed_date,location,requirements,indicative_budget) values('"+booking+"','"+u(1)+"','"+u(2)+"','Synthetic oversight',current_date+2,'Private address','Private requirements',1000),('"+other+"','"+u(1)+"','"+u(2)+"','Other synthetic oversight',current_date+2,'Other private address','Other private requirements',1000);");
+    mvc.perform(post("/api/v1/bookings/"+booking+"/cancel").with(jwt().jwt(j->j.subject(u(1)))).contentType("application/json").content("{\"code\":\"SAFETY_CONCERN\",\"explanation\":\"Private allegation never disclose in oversight\"}")).andExpect(status().isOk());
+    mvc.perform(post("/api/v1/bookings/"+other+"/cancel").with(jwt().jwt(j->j.subject(u(1))))).andExpect(status().isOk());
+    String list=call("GET","/operations/directory/booking?reference="+booking+"&cancellationCode=SAFETY_CONCERN",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].cancellation_code").value("SAFETY_CONCERN")).andReturn().getResponse().getContentAsString();
+    String detail=call("GET","/operations/directory/booking/"+booking,31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.cancellation[0].code").value("SAFETY_CONCERN")).andReturn().getResponse().getContentAsString();
+    assertFalse(list.contains("Private allegation"));assertFalse(detail.contains("Private allegation"));assertFalse(detail.contains("Private address"));
+    call("GET","/operations/directory/booking?reference="+other+"&cancellationCode=NOT_SPECIFIED",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1));
+    call("GET","/operations/directory/booking?reference="+booking+"&cancellationCode=NOT_SPECIFIED",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(0));
+    call("GET","/operations/directory/booking?cancellationCode=INVENTED",31,manager,null).andExpect(status().isBadRequest());
+    call("GET","/operations/directory/dispute?cancellationCode=SAFETY_CONCERN",31,manager,null).andExpect(status().isBadRequest());
+    call("GET","/operations/directory/booking/"+booking,34,login(34),null).andExpect(status().isForbidden());
+  }
+
+  @Test void bookingRestrictionObservationRequiresSeparatePermissionAndNeverOverridesBooking() throws Exception {
+    String manager=login(31),operations=login(36),booking=UUID.randomUUID().toString();
+    owner("insert into public.talent_profiles(id,display_name,category_id,city,day_rate,bio,published) values('"+u(2)+"','Synthetic restricted talent','actors','Pune',1000,'Synthetic',true) on conflict(id) do update set published=true;insert into public.bookings(id,client_id,talent_id,project_type,proposed_date,location,requirements,indicative_budget,status) values('"+booking+"','"+u(1)+"','"+u(2)+"','Synthetic restriction oversight',current_date+2,'Private address','Private requirements',1000,'accepted');");
+    accountCommand(31,manager,2,"ENFORCE",enforcementPayload(0,"TEMPORARILY_SUSPENDED",1)).andExpect(status().isOk());
+    String path="/operations/directory/booking/"+booking;
+    String visible=call("GET",path,31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.status").value("accepted")).andExpect(jsonPath("$.participant_restrictions_available").value(true)).andExpect(jsonPath("$.participant_restrictions[1].participant").value("TALENT")).andExpect(jsonPath("$.participant_restrictions[1].state").value("TEMPORARILY_SUSPENDED")).andReturn().getResponse().getContentAsString();
+    for(String hidden:List.of("Protective account security hold","Confidential local investigation","evidence_ref","denied"))assertFalse(visible.contains(hidden));
+    owner("delete from admin_private.role_permissions where role='OPERATIONS_ADMIN' and permission='accounts.read';");
+    try {
+      call("GET",path,36,operations,null).andExpect(status().isOk()).andExpect(jsonPath("$.participant_restrictions_available").value(false)).andExpect(jsonPath("$.participant_restrictions.length()").value(0)).andExpect(jsonPath("$.record.status").value("accepted"));
+    } finally {owner("insert into admin_private.role_permissions(role,permission) values('OPERATIONS_ADMIN','accounts.read') on conflict do nothing;");}
+    owner("update enforcement_private.accounts set until_at=clock_timestamp()-interval '1 second' where user_id='"+u(2)+"';");
+    call("GET",path,31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.participant_restrictions[1].participant").value("TALENT")).andExpect(jsonPath("$.participant_restrictions[1].state").value("ACTIVE")).andExpect(jsonPath("$.record.status").value("accepted"));
+  }
+
+  @Test void bookingRelatedCaseEscalationRemainsScopedAndDoesNotChangeSourceOutcome() throws Exception {
+    String manager=login(31),booking=UUID.randomUUID().toString();
+    owner("insert into public.talent_profiles(id,display_name,category_id,city,day_rate,bio,published) values('"+u(2)+"','Synthetic linked talent','actors','Pune',1000,'Synthetic',true) on conflict(id) do update set published=true;insert into public.bookings(id,client_id,talent_id,project_type,proposed_date,location,requirements,indicative_budget) values('"+booking+"','"+u(1)+"','"+u(2)+"','Synthetic linked cases',current_date+2,'Private address','Private requirements',1000);");
+    String support=object(call("POST","/operations/cases",31,manager,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"category","booking","resource_id",booking,"priority","HIGH"))).andExpect(status().isOk())).get("id").toString();
+    call("PATCH","/operations/cases/"+support,31,manager,json.writeValueAsString(Map.of("version",1,"status","ESCALATED","assigned_to",u(33),"priority","HIGH"))).andExpect(status().isOk());
+    String path="/operations/directory/booking/"+booking;
+    call("GET",path,31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.record.status").value("requested")).andExpect(jsonPath("$.cases.length()").value(1)).andExpect(jsonPath("$.cases[0].id").value(support)).andExpect(jsonPath("$.cases[0].status").value("ESCALATED")).andExpect(jsonPath("$.cases_have_more").value(false));
+    owner("delete from admin_private.role_permissions where role='OPERATIONS_ADMIN' and permission='support.read';");
+    try {call("GET",path,36,login(36),null).andExpect(status().isOk()).andExpect(jsonPath("$.cases.length()").value(0));}
+    finally {owner("insert into admin_private.role_permissions(role,permission) values('OPERATIONS_ADMIN','support.read') on conflict do nothing;");}
+  }
+
 }

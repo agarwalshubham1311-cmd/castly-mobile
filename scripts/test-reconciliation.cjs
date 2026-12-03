@@ -137,6 +137,7 @@ for (const withOldRpcs of [false, true]) {
   file(db, 'migrations/20261202150000_enforcement_operational_inventory.sql');
   file(db, 'migrations/20261203100000_investigation_source_boundaries.sql');
   file(db, 'migrations/20261203110000_dedicated_report_contracts.sql');
+  file(db, 'migrations/20261203120000_booking_oversight_filters.sql');
   file(db, 'tests/admin-operations-analytics.sql');
   file(db, 'tests/support-privacy.sql');
   file(db, 'tests/operational-telemetry.sql');

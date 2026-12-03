@@ -24,9 +24,9 @@ public class OperationsController {
   public OperationsService.Page directory(@AuthenticationPrincipal Jwt jwt,@RequestHeader("X-Castly-Admin-Session") UUID session,@PathVariable String kind,
     @RequestParam(defaultValue="00000000-0000-0000-0000-000000000000") UUID after,@RequestParam(defaultValue="25") @Min(1) @Max(50) int limit,
     @RequestParam(defaultValue="") @Size(max=60) String status,@RequestParam(defaultValue="") @Size(max=80) String category,
-    @RequestParam(required=false) UUID reference,@RequestParam(required=false) LocalDate from,@RequestParam(required=false) LocalDate until,@RequestParam(required=false) LocalDate scheduled,HttpServletRequest request){
+    @RequestParam(required=false) UUID reference,@RequestParam(required=false) LocalDate from,@RequestParam(required=false) LocalDate until,@RequestParam(required=false) LocalDate scheduled,@RequestParam(defaultValue="") @Size(max=40) String cancellationCode,HttpServletRequest request){
     settings.require(settings.operations());
-    return admin.authorized(jwt,session,request,OperationsService.permission(kind),"Review minimized operations directory",false,db->operations.directory(db,kind,after,limit,status,category,reference,from,until,scheduled));
+    return admin.authorized(jwt,session,request,OperationsService.permission(kind),"Review minimized operations directory",false,db->operations.directory(db,kind,after,limit,status,category,reference,from,until,scheduled,cancellationCode));
   }
   @GetMapping("/directory/{kind}/{id}")
   public Map<String,Object> detail(@AuthenticationPrincipal Jwt jwt,@RequestHeader("X-Castly-Admin-Session") UUID session,@PathVariable String kind,@PathVariable UUID id,HttpServletRequest request){

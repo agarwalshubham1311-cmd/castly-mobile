@@ -109,3 +109,10 @@ Implemented twelve independent report schemas, source-purpose read/export inters
 - First Chromium attempt used the wrong executable environment variable and never launched a browser. Next test correctly exposed the empty Next route-announcer alert (now excludes empty framework announcements while preserving content errors) and a malformed missing-date test request; corrected the request and added backend missing-parameter 400 handling. Final scenario passed without weakening permissions, quotas or expected financial results.
 
 Templates are implemented, but their transparent limitations do not close unfinished effective-inventory, lifecycle, duration, retention/recovery and performance work. Next independent work: booking cancellation-code filtering and purpose-scoped restriction/escalation oversight. No publishing or hosted execution.
+
+
+## Booking oversight checkpoint, 3 December
+
+Report checkpoint committed locally as9000b3c. Added cancellation-code filter/index and private-text-free presentation, same-domain case/escalation linking and purpose-scoped effective restriction observations; original booking/account commands are unchanged. Three fresh and three reconciled targeted Java tests passed; independent SQL reconciliation1140 gates passed. New real BFF/Spring/PostgreSQL browser1 passed with four responsive AA/overflow captures, each decoded and hashed. Admin21 helper/security tests, typecheck/lint/format/build passed.47 committed historical migrations byte-identical; new03120000 is index-only. Full final regression remains pending; current expected backend count325. See booking-oversight-contracts.md and gallery/manifest. No publication or hosted changes.
+
+Next mandatory local gaps remain genuine anonymous/audit retirement, effective executive inventory, verified-source subscription lifecycle reports, trust/support/SLA duration analytics, bounded projection recovery, final mixed benchmarks and complete acceptance/artifacts. Transparent unavailable actual money/history is not a substitute for those implementations.

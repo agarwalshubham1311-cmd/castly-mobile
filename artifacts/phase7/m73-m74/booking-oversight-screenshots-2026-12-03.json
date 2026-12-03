@@ -1,0 +1,26 @@
+[
+  {
+    "file": "screenshots/booking-oversight-360.png",
+    "width": 360,
+    "height": 2208,
+    "sha256": "9c145ed38173bf9641017211b322832510d50419931db72eee215cb887e8386d"
+  },
+  {
+    "file": "screenshots/booking-oversight-390.png",
+    "width": 390,
+    "height": 2040,
+    "sha256": "f4eef4a10c2e7770e7a7f660d196171c9df06f0ebdfe74e3df715190c211678c"
+  },
+  {
+    "file": "screenshots/booking-oversight-430.png",
+    "width": 430,
+    "height": 1990,
+    "sha256": "4a2dca1ef672099ba30d67db52ae4ffc0d4162bf6b4de94257f41328480aba20"
+  },
+  {
+    "file": "screenshots/booking-oversight-1440.png",
+    "width": 1440,
+    "height": 1712,
+    "sha256": "4a84e07b79459ed9d85e119683711d9ee5e09107e55006a6ebc8896f99abee81"
+  }
+]

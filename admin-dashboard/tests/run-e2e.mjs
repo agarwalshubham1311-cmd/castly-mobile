@@ -16,6 +16,7 @@ const groups = {
   operations: 'M73 and M74',
   sources: 'purpose-scoped investigation',
   reports: 'dedicated report templates',
+  booking: 'booking oversight cancellation',
 };
 const group = process.env.CASTLY_ADMIN_TEST_GROUP;
 if (!group) {
@@ -106,7 +107,11 @@ const fixture = http.createServer(async (req, res) => {
   let id;
   if (url.pathname.endsWith('/token')) {
     if (body.password !== 'local-fixture-only') return res.writeHead(400).end('{}');
-    id = ['source-review@example.test', 'report-review@example.test'].includes(body.email)
+    id = [
+      'source-review@example.test',
+      'report-review@example.test',
+      'booking-review@example.test',
+    ].includes(body.email)
       ? uid(39)
       : body.email === 'support-owner@example.test'
         ? uid(2)

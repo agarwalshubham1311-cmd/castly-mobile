@@ -1,3 +1,15 @@
+export const cancellationCodes = [
+  'SCHEDULE_CONFLICT',
+  'CLIENT_REQUEST',
+  'TALENT_UNAVAILABLE',
+  'REQUIREMENTS_CHANGED',
+  'MUTUAL_AGREEMENT',
+  'PERSONAL_EMERGENCY',
+  'COMMUNICATION_ISSUE',
+  'SAFETY_CONCERN',
+  'OTHER',
+  'NOT_SPECIFIED',
+] as const;
 export type Kind = 'booking' | 'dispute' | 'report' | 'subscription' | 'grant';
 export const directories: Record<Kind, { title: string; permission: string; statuses: string[] }> =
   {
@@ -37,6 +49,7 @@ export const directories: Record<Kind, { title: string; permission: string; stat
     },
   };
 export interface OperationRecord {
+  cancellation_code?: string | null;
   id: string;
   kind: Kind;
   status: string;

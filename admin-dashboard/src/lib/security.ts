@@ -57,6 +57,7 @@ export function cleanQuery(query: URLSearchParams) {
         'category',
         'reference',
         'scheduled',
+        'cancellationCode',
         'severity_rank',
         'priority_rank',
         'created',

@@ -22,8 +22,10 @@ public class OperationsService {
     };
   }
   public record Page(List<Map<String,Object>> items, UUID nextAfter, int limit) {}
-  public Page directory(JdbcClient db,String kind,UUID after,int limit,String status,String category,UUID reference,LocalDate from,LocalDate until,LocalDate scheduled) {
+  public Page directory(JdbcClient db,String kind,UUID after,int limit,String status,String category,UUID reference,LocalDate from,LocalDate until,LocalDate scheduled,String cancellationCode) {
     permission(kind);
+    if(!cancellationCode.isBlank()&&(!kind.equals("booking")||!Set.of("SCHEDULE_CONFLICT","CLIENT_REQUEST","TALENT_UNAVAILABLE","REQUIREMENTS_CHANGED","MUTUAL_AGREEMENT","PERSONAL_EMERGENCY","COMMUNICATION_ISSUE","SAFETY_CONCERN","OTHER","NOT_SPECIFIED").contains(cancellationCode)))
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose an existing booking cancellation code");
     if(from!=null && until!=null && (from.isAfter(until)||from.plusDays(366).isBefore(until)))
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Date range must be ordered and at most 366 days");
     var params=new HashMap<String,Object>();
@@ -35,7 +37,9 @@ public class OperationsService {
     if(from!=null){where+=" and created_at>=:from";params.put("from",from.atStartOfDay().atOffset(ZoneOffset.UTC));}
     if(until!=null){where+=" and created_at<:until";params.put("until",until.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC));}
     if(scheduled!=null){where+=" and scheduled_date=:scheduled";params.put("scheduled",scheduled);}
-    return page(rows(db.sql("select kind,id,status,category,created_at,scheduled_date,client_id,talent_id,facts::text,updated_at from admin_private.ops_records"+where+" order by id limit :limit").params(params)),limit);
+    if(!cancellationCode.isBlank()){where+=" and exists(select 1 from marketplace_private.cancellation_reasons r where r.booking_id=admin_private.ops_records.id and r.code=:cancel)";params.put("cancel",cancellationCode);}
+    String cancellation=kind.equals("booking")?",(select code from marketplace_private.cancellation_reasons r where r.booking_id=admin_private.ops_records.id) as cancellation_code":"";
+    return page(rows(db.sql("select kind,id,status,category,created_at,scheduled_date,client_id,talent_id,facts::text,updated_at"+cancellation+" from admin_private.ops_records"+where+" order by id limit :limit").params(params)),limit);
   }
   static Page page(List<Map<String,Object>> found,int limit) {
     boolean more=found.size()>limit;
@@ -47,7 +51,20 @@ public class OperationsService {
     var result=new LinkedHashMap<String,Object>();
     result.put("record",one(db.sql("select kind,id,status,category,created_at,scheduled_date,client_id,talent_id,facts::text,updated_at from admin_private.ops_records where kind=:kind and id=:id").param("kind",kind).param("id",id)));
     result.put("timeline",rows(db.sql("select id,status,occurred_at from admin_private.ops_history where kind=:kind and resource_id=:id order by id desc limit 100").param("kind",kind).param("id",id)));
-    result.put("cases",rows(db.sql("select id,category,status,priority,assigned_to,version from admin_private.support_cases where resource_id=:id order by id limit 50").param("id",id)));
+    var linked=rows(db.sql("select id,category,status,priority,assigned_to,version from admin_private.support_cases where category=:kind and resource_id=:id order by id limit 51").param("kind",kind.equals("grant")?"subscription":kind).param("id",id));
+    result.put("cases",linked.subList(0,Math.min(50,linked.size())));
+    result.put("cases_have_more",linked.size()>50);
+    result.put("case_scope","At most 50 visible same-domain cases, not a total. ESCALATED is a recorded support state, never a misconduct finding. Confidential finance and investigation cases are reviewed only in their dedicated workspaces.");
+    if(kind.equals("booking")) {
+      result.put("cancellation",rows(db.sql("select code,created_at from marketplace_private.cancellation_reasons where booking_id=:id").param("id",id)));
+      boolean permitted=enforcementEnabled&&db.sql("select private.admin_permission('accounts.read')").query(Boolean.class).single();
+      result.put("participant_restrictions_available",permitted);
+      if(permitted){
+        @SuppressWarnings("unchecked") var record=(Map<String,Object>)result.get("record");
+        result.put("participant_restrictions",rows(db.sql("select p.participant,coalesce(case when e.until_at<=statement_timestamp() then 'ACTIVE' else e.state end,'ACTIVE') as state,e.until_at from (values('CLIENT',cast(:client as uuid)),('TALENT',cast(:talent as uuid))) p(participant,user_id) left join enforcement_private.accounts e using(user_id) order by p.participant").param("client",record.get("client_id")).param("talent",record.get("talent_id"))));
+      }else result.put("participant_restrictions",List.of());
+      result.put("restriction_scope","Current observation only under accounts.read and the enforcement module; historical booking status, decisions and counterparty obligations are unchanged. Follow the original account-review workflow for any action.");
+    }
     result.put("timeline_note","Only transitions recorded after operations migration installation; no prior events inferred.");
     result.put("evidence","UNAVAILABLE here: use the existing roster, consent and recent-MFA evidence workflow.");
     // The projection's existing RLS retains the separate dispute-review permission.

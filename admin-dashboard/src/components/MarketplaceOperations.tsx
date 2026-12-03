@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { api } from '@/lib/client';
 import {
   directories,
+  cancellationCodes,
   caseStates,
   type Kind,
   type OperationRecord,
@@ -70,6 +71,7 @@ export function OperationsDirectory({ kind }: { kind: Kind }) {
       from: '',
       until: '',
       scheduled: '',
+      cancellationCode: '',
     }),
     [applied, setApplied] = useState(''),
     [after, setAfter] = useState(zero);
@@ -148,6 +150,24 @@ export function OperationsDirectory({ kind }: { kind: Kind }) {
               </label>
               {kind === 'booking' && (
                 <label>
+                  Recorded cancellation code
+                  <select
+                    value={filter.cancellationCode}
+                    onChange={(event) =>
+                      setFilter({ ...filter, cancellationCode: event.target.value })
+                    }
+                  >
+                    <option value="">All recorded codes and unknown history</option>
+                    {cancellationCodes.map((code) => (
+                      <option key={code} value={code}>
+                        {code.replaceAll('_', ' ')}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {kind === 'booking' && (
+                <label>
                   Scheduled date
                   <input
                     type="date"
@@ -181,7 +201,16 @@ export function OperationsDirectory({ kind }: { kind: Kind }) {
                         <td>
                           <span className="badge">{v.status}</span>
                         </td>
-                        <td>{v.category}</td>
+                        <td>
+                          {v.category}
+                          {kind === 'booking' && v.status === 'cancelled' && (
+                            <div>
+                              Cancellation:{' '}
+                              {v.cancellation_code?.replaceAll('_', ' ') ??
+                                'No retained reason fact'}
+                            </div>
+                          )}
+                        </td>
                         <td>
                           {v.created_at.slice(0, 10)}
                           {v.scheduled_date && <div>{v.scheduled_date}</div>}
@@ -211,6 +240,12 @@ export function OperationsDirectory({ kind }: { kind: Kind }) {
   );
 }
 interface Detail {
+  cancellation?: { code: string; created_at: string }[];
+  participant_restrictions_available?: boolean;
+  participant_restrictions?: { participant: string; state: string; until_at: string | null }[];
+  restriction_scope?: string;
+  case_scope: string;
+  cases_have_more: boolean;
   record: OperationRecord;
   timeline: { id: number; status: string; occurred_at: string }[];
   cases: SupportCase[];
@@ -256,22 +291,22 @@ export function OperationDetail({ kind, id }: { kind: Kind; id: string }) {
               <dd>{result.data.record.category}</dd>
               <dt>Client / owner</dt>
               <dd>
-                {result.data.record.client_id ? (
+                {result.data.record.client_id && me.permissions?.includes('users.read') ? (
                   <Link href={'/users/' + result.data.record.client_id}>
                     {result.data.record.client_id}
                   </Link>
                 ) : (
-                  'Not applicable'
+                  (result.data.record.client_id ?? 'Not applicable')
                 )}
               </dd>
               <dt>Talent / subject</dt>
               <dd>
-                {result.data.record.talent_id ? (
+                {result.data.record.talent_id && me.permissions?.includes('users.read') ? (
                   <Link href={'/users/' + result.data.record.talent_id}>
                     {result.data.record.talent_id}
                   </Link>
                 ) : (
-                  'Not applicable'
+                  (result.data.record.talent_id ?? 'Not applicable')
                 )}
               </dd>
               <dt>Source update</dt>
@@ -289,6 +324,38 @@ export function OperationDetail({ kind, id }: { kind: Kind; id: string }) {
               )}
             </dl>
           </section>
+          {kind === 'booking' && (
+            <section className="card ops-prose">
+              <h2>Cancellation and participant restrictions</h2>
+              {result.data.cancellation?.length ? (
+                result.data.cancellation.map((fact) => (
+                  <p key={fact.created_at}>
+                    Recorded cancellation: {fact.code.replaceAll('_', ' ')} · {fact.created_at}. A
+                    reason is a participant statement, not a verified misconduct finding.
+                  </p>
+                ))
+              ) : (
+                <p>No retained cancellation reason fact. Earlier history is not reconstructed.</p>
+              )}
+              <p>Private voluntary explanations are excluded from this oversight view.</p>
+              {result.data.participant_restrictions_available ? (
+                <ul>
+                  {result.data.participant_restrictions?.map((participant) => (
+                    <li key={participant.participant}>
+                      {participant.participant}: {participant.state}
+                      {participant.until_at ? ` · recorded expiry ${participant.until_at}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>
+                  Participant restriction review requires accounts.read and an enabled enforcement
+                  module.
+                </p>
+              )}
+              <p>{result.data.restriction_scope}</p>
+            </section>
+          )}
           <section className="card">
             <h2>Lifecycle timeline</h2>
             <p>{result.data.timeline_note}</p>
@@ -318,6 +385,10 @@ export function OperationDetail({ kind, id }: { kind: Kind; id: string }) {
           )}
           <section className="card">
             <h2>Privacy and assistance</h2>
+            <p>{result.data.case_scope}</p>
+            {result.data.cases_have_more && (
+              <p>Additional visible cases exist. Use the support directory to continue review.</p>
+            )}
             <p>{result.data.evidence}</p>
             <p>
               No booking override, amount change, refund or account enforcement is available here.

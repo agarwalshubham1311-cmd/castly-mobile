@@ -986,3 +986,84 @@ test('dedicated report templates preserve source contracts, accessible layouts a
   ).toBe(403);
   await readOnlyContext.close();
 });
+
+test('booking oversight cancellation filters, scoped restriction observations and escalation remain read-only', async ({
+  page,
+}) => {
+  await signin(page, 'booking-review@example.test');
+  await expect(page.getByRole('heading', { name: 'Administrator overview' })).toBeVisible();
+  await page.goto('/operations/booking');
+  await page
+    .getByRole('combobox', { name: 'Recorded cancellation code', exact: true })
+    .selectOption('SAFETY_CONCERN');
+  const filtered = page.waitForResponse(
+    (response) =>
+      response.url().includes('/api/backend/operations/directory/booking?') &&
+      response.url().includes('cancellationCode=SAFETY_CONCERN'),
+  );
+  await page.getByRole('button', { name: 'Apply filters' }).click();
+  expect((await filtered).status()).toBe(200);
+  await expect(page.getByText('No matching records.', { exact: true })).toBeVisible();
+  await page
+    .getByRole('combobox', { name: 'Recorded cancellation code', exact: true })
+    .selectOption('');
+  await page.getByRole('button', { name: 'Apply filters' }).click();
+  const booking = '73400000-0000-0000-0000-000000000001';
+  await page.getByRole('link', { name: booking, exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Cancellation and participant restrictions' }),
+  ).toBeVisible();
+  await expect(page.getByText('CLIENT: ACTIVE', { exact: true })).toBeVisible();
+  await expect(page.getByText('TALENT: ACTIVE', { exact: true })).toBeVisible();
+  const created = await page.request.post('/api/backend/operations/cases', {
+    headers: { Origin: 'http://127.0.0.1:3017' },
+    data: {
+      request_key: crypto.randomUUID(),
+      category: 'booking',
+      resource_id: booking,
+      priority: 'HIGH',
+    },
+  });
+  expect(created.status()).toBe(200);
+  const support = await created.json();
+  expect(
+    (
+      await page.request.patch(`/api/backend/operations/cases/${support.id}`, {
+        headers: { Origin: 'http://127.0.0.1:3017' },
+        data: {
+          version: support.version,
+          status: 'ESCALATED',
+          assigned_to: u(33),
+          priority: 'HIGH',
+        },
+      })
+    ).status(),
+  ).toBe(200);
+  await page.reload();
+  await expect(
+    page.getByRole('link', { name: `ESCALATED · ${support.id}`, exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'requested', exact: true })).toBeVisible();
+  const dir =
+    process.env.CASTLY_ADMIN_SCREENSHOT_DIR ??
+    path.join(process.cwd(), '../artifacts/phase7/m73-m74/screenshots');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [width, height] of [
+    [360, 800],
+    [390, 844],
+    [430, 932],
+    [1440, 1000],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      .toBe(true);
+    expect(
+      (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations,
+    ).toEqual([]);
+    await page.screenshot({
+      path: path.join(dir, `booking-oversight-${width}.png`),
+      fullPage: true,
+    });
+  }
+});
