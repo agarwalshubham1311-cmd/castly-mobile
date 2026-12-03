@@ -15,6 +15,7 @@ const groups = {
   users: 'M7[.]2',
   operations: 'M73 and M74',
   sources: 'purpose-scoped investigation',
+  reports: 'dedicated report templates',
 };
 const group = process.env.CASTLY_ADMIN_TEST_GROUP;
 if (!group) {
@@ -28,7 +29,7 @@ if (!group) {
     if (child.status !== 0) process.exit(child.status ?? 1);
   }
   console.log(
-    'PASS all four sequential admin integration fixture groups; production quotas unchanged.',
+    `PASS all ${Object.keys(groups).length} sequential admin integration fixture groups; production quotas unchanged.`,
   );
   process.exit(0);
 }
@@ -105,28 +106,27 @@ const fixture = http.createServer(async (req, res) => {
   let id;
   if (url.pathname.endsWith('/token')) {
     if (body.password !== 'local-fixture-only') return res.writeHead(400).end('{}');
-    id =
-      body.email === 'source-review@example.test'
-        ? uid(39)
-        : body.email === 'support-owner@example.test'
-          ? uid(2)
-          : body.email === 'super@example.test'
-            ? uid(31)
-            : body.email === 'operations@example.test'
-              ? uid(36)
-              : body.email === 'restricted@example.test'
-                ? uid(87)
-                : body.email === 'm72-moderator@example.test'
-                  ? uid(43)
-                  : body.email === 'moderator@example.test'
-                    ? uid(32)
-                    : body.email === 'support@example.test'
-                      ? uid(33)
-                      : body.email === 'analyst@example.test'
-                        ? uid(34)
-                        : body.email === 'invitee@example.test'
-                          ? uid(40)
-                          : uid(1);
+    id = ['source-review@example.test', 'report-review@example.test'].includes(body.email)
+      ? uid(39)
+      : body.email === 'support-owner@example.test'
+        ? uid(2)
+        : body.email === 'super@example.test'
+          ? uid(31)
+          : body.email === 'operations@example.test'
+            ? uid(36)
+            : body.email === 'restricted@example.test'
+              ? uid(87)
+              : body.email === 'm72-moderator@example.test'
+                ? uid(43)
+                : body.email === 'moderator@example.test'
+                  ? uid(32)
+                  : body.email === 'support@example.test'
+                    ? uid(33)
+                    : body.email === 'analyst@example.test'
+                      ? uid(34)
+                      : body.email === 'invitee@example.test'
+                        ? uid(40)
+                        : uid(1);
     return res.end(
       JSON.stringify({ access_token: token(id), refresh_token: 'local-' + id, expires_in: 3600 }),
     );
@@ -332,6 +332,7 @@ try {
         CASTLY_ADMIN_USERS_ENABLED: 'true',
         CASTLY_ADMIN_OPERATIONS_ENABLED: 'true',
         CASTLY_ADMIN_INVESTIGATION_SOURCES_ENABLED: 'true',
+        CASTLY_ADMIN_REPORT_TEMPLATES_ENABLED: 'true',
         CASTLY_SUPPORT_ENABLED: 'true',
         CASTLY_BILLING_OPERATIONS_ENABLED: 'true',
         CASTLY_RETENTION_WORKER_ENABLED: 'false',

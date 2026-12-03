@@ -1,11 +1,13 @@
 const uuid = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
+const reportId =
+  '(user-growth|talent-growth|booking-performance|subscription-performance|verified-financial-metrics|verification-operations|moderation-operations|dispute-operations|support-operations|restrictions-appeals|operational-health|engagement-retention)';
 export function allowedBackend(method: string, path: string) {
   const routes: Record<string, RegExp> = {
     GET: new RegExp(
-      `^(me|principals|sessions|audit|users|users/${uuid}|users/${uuid}/bookings|users/${uuid}/access|account-queues/(appeals|approvals|overdue)|users/verifications|users/verifications/${uuid}|operations/review/queue/(dispute|report)(/${uuid})?|operations/review/(dispute|report)/${uuid}|operations/billing/(memberships|eligible-staff|issues)|operations/billing/${uuid}/cases|operations/billing/cases/${uuid}(/notes)?|operations/billing(/${uuid})?|operations/(health|summary|workload|support-policy)|operations/privacy/(cases/${uuid}|runs|dry-run)|operations/directory/(booking|dispute|report|subscription|grant)(/${uuid})?|operations/cases/${uuid}/(sla|messages)|operations/(cases|investigations)(/${uuid})?|operations/investigations/sources/(access-denials|booking-misconduct|verification-inconsistencies|billing-anomalies|account-compromise|restriction-history)(/([0-9]{1,19}|${uuid})(/related)?)?|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)|analytics/exports/history)$`,
+      `^(me|principals|sessions|audit|users|users/${uuid}|users/${uuid}/bookings|users/${uuid}/access|account-queues/(appeals|approvals|overdue)|users/verifications|users/verifications/${uuid}|operations/review/queue/(dispute|report)(/${uuid})?|operations/review/(dispute|report)/${uuid}|operations/billing/(memberships|eligible-staff|issues)|operations/billing/${uuid}/cases|operations/billing/cases/${uuid}(/notes)?|operations/billing(/${uuid})?|operations/(health|summary|workload|support-policy)|operations/privacy/(cases/${uuid}|runs|dry-run)|operations/directory/(booking|dispute|report|subscription|grant)(/${uuid})?|operations/cases/${uuid}/(sla|messages)|operations/(cases|investigations)(/${uuid})?|operations/investigations/sources/(access-denials|booking-misconduct|verification-inconsistencies|billing-anomalies|account-compromise|restriction-history)(/([0-9]{1,19}|${uuid})(/related)?)?|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)|analytics/exports/history|report-templates(/${reportId})?)$`,
     ),
     POST: new RegExp(
-      `^(operations/billing/${uuid}/cases|sessions|invitations|invitations/activate|users/${uuid}/access|users/verifications/${uuid}/decision|users/verifications/${uuid}/evidence/${uuid}/preview|operations/review/(dispute|report)/${uuid}/decision|operations/review/report/${uuid}/target-evidence|operations/review/dispute/${uuid}/evidence/${uuid}/preview|operations/support-policy|operations/privacy/(cases/${uuid}/holds|holds/${uuid}/release|requests/${uuid}/decision)|operations/cases/${uuid}/(messages|read|owner|staff)|operations/(cases|investigations)|operations/(cases|investigations)/${uuid}/notes|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)/export)$`,
+      `^(operations/billing/${uuid}/cases|sessions|invitations|invitations/activate|users/${uuid}/access|users/verifications/${uuid}/decision|users/verifications/${uuid}/evidence/${uuid}/preview|operations/review/(dispute|report)/${uuid}/decision|operations/review/report/${uuid}/target-evidence|operations/review/dispute/${uuid}/evidence/${uuid}/preview|operations/support-policy|operations/privacy/(cases/${uuid}/holds|holds/${uuid}/release|requests/${uuid}/decision)|operations/cases/${uuid}/(messages|read|owner|staff)|operations/(cases|investigations)|operations/(cases|investigations)/${uuid}/notes|analytics/(marketplace|finance|executive|growth|engagement|trust|operations)/export|report-templates/${reportId}/export)$`,
     ),
     PATCH: new RegExp(
       `^(operations/billing/cases/${uuid}|operations/review/queue/(dispute|report)/${uuid}|principals/${uuid}|operations/(cases|investigations)/${uuid})$`,
@@ -158,6 +160,12 @@ export const PERMISSION_NAV: readonly {
     label: 'Billing processing',
     permission: 'finance.read',
     module: 'billing',
+  },
+  {
+    href: '/report-templates',
+    label: 'Report templates',
+    permission: null,
+    module: 'report_templates',
   },
   { href: '/reports', label: 'Export history', permission: 'reports.export', module: 'exports' },
   {

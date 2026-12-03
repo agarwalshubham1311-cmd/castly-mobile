@@ -44,6 +44,7 @@ export interface Principal {
     support?: boolean;
     billing?: boolean;
     investigation_sources?: boolean;
+    report_templates?: boolean;
   };
 }
 export interface AdminSession {

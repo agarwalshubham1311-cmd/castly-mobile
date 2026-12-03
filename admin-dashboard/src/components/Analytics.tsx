@@ -11,6 +11,7 @@ import {
 import { useAdmin } from './AdminShell';
 import { useResource } from './UserManagement';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ReportTemplateCatalog } from './ReportTemplates';
 function MetricTable({ cells, label }: { cells: MetricCell[]; label: string }) {
   return (
     <div className="table-scroll">
@@ -456,7 +457,9 @@ export function Reports() {
   return (
     <>
       <p className="eyebrow">Reports / Audit</p>
-      <h1>Export history</h1>
+      <h1>Reports and exports</h1>
+      <ReportTemplateCatalog />
+      <h2>Your export history</h2>
       <p>
         Your last 50 exports. Downloads are generated inline; no stored files or reusable URLs
         exist.

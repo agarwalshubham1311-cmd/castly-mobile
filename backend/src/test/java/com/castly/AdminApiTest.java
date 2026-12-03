@@ -31,6 +31,7 @@ import org.springframework.test.web.servlet.*;
       "castly.admin.users-enabled=true",
       "castly.admin.operations-enabled=true",
       "castly.admin.investigation-sources-enabled=true",
+      "castly.admin.report-templates-enabled=true",
       "castly.billing.operations-enabled=true",
       "castly.support.enabled=true",
       "castly.admin.analytics-enabled=true",
@@ -2387,6 +2388,76 @@ class AdminApiTest {
     call("POST","/operations/investigations",winner.get(),winner.get()==31?manager:moderator,winner.get()==31?first:second).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.get()));
     call("POST","/operations/investigations",33,support,first).andExpect(status().isForbidden());
     owner("do $$begin if(select count(*) from admin_private.support_cases where category='investigation' and resource_id='"+report+"')<>1 then raise exception 'Duplicate investigation committed';end if;if(select count(*) from admin_private.case_events where case_id='"+id.get()+"')<>1 then raise exception 'Failed duplicate leaked case history';end if;end$$;");
+  }
+
+  @TestFactory java.util.stream.Stream<DynamicTest> eachDedicatedReportHasItsOwnSchemaAndAuditedCsv() throws Exception {
+    String session=login(31),from=java.time.LocalDate.now(java.time.ZoneOffset.UTC).minusDays(6).toString(),until=java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString();
+    call("GET","/report-templates",31,session,null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(12));
+    return com.castly.admin.ReportTemplateDefinitions.all().stream().map(definition->DynamicTest.dynamicTest(definition.id(),()->{
+      var result=object(call("GET","/report-templates/"+definition.id()+"?from="+from+"&until="+until,31,session,null).andExpect(status().isOk()).andExpect(jsonPath("$.template.id").value(definition.id())).andExpect(jsonPath("$.schema_version").value("castly.report-templates.v1")));
+      @SuppressWarnings("unchecked") var items=(List<Map<String,Object>>)result.get("rows");var keys=new java.util.LinkedHashSet<>(definition.columns().stream().map(com.castly.admin.ReportTemplateDefinitions.Column::key).toList());
+      for(var row:items)assertEquals(keys,row.keySet(),definition.id()+" must match its declared dedicated schema");
+      var exported=object(call("POST","/report-templates/"+definition.id()+"/export",31,session,json.writeValueAsString(Map.of("from",from,"until",until))).andExpect(status().isOk()).andExpect(jsonPath("$.template_id").value(definition.id())));
+      String csv=exported.get("csv").toString();assertTrue(csv.startsWith(String.join(",",keys)+"\r\n"));assertEquals("castly-"+definition.id()+"-"+from+".csv",exported.get("filename"));
+      for(String hidden:List.of("purchase_token","provider_ref","identity_document","message_body","note_content"))assertFalse(csv.contains(hidden));
+      String id=exported.get("id").toString();owner("do $$begin if not exists(select 1 from admin_private.report_exports e join admin_private.audit a on a.target_id=e.id and a.action='report.exported' where e.id='"+id+"' and e.report='"+definition.id()+"') then raise exception 'Dedicated export lacks immutable source audit';end if;end$$;");
+    }));
+  }
+
+  @Test void dedicatedReportReadExportIntersectionRecentMfaAndFiltersFailClosed() throws Exception {
+    String manager=login(31),analyst=login(34),finance=login(35),operations=login(36),support=login(33),day=java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString(),range="?from="+day+"&until="+day,body=json.writeValueAsString(Map.of("from",day,"until",day));
+    call("GET","/report-templates/user-growth",31,manager,null).andExpect(status().isBadRequest());
+    call("GET","/report-templates",34,analyst,null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(9)).andExpect(jsonPath("$.items[?(@.id=='verified-financial-metrics')]").isEmpty());
+    call("GET","/report-templates",35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2));call("GET","/report-templates",33,support,null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(0));
+    for(String method:List.of("GET","POST")){
+      call(method,"/report-templates/verified-financial-metrics"+(method.equals("GET")?range:"/export"),34,analyst,method.equals("GET")?null:body).andExpect(status().isForbidden());
+      call(method,"/report-templates/user-growth"+(method.equals("GET")?range:"/export"),35,finance,method.equals("GET")?null:body).andExpect(status().isForbidden());
+    }
+    call("GET","/report-templates/operational-health"+range,36,operations,null).andExpect(status().isOk());call("POST","/report-templates/operational-health/export",36,operations,body).andExpect(status().isForbidden());
+    var before=call("GET","/analytics/exports/history",31,manager,null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    call("POST","/report-templates/user-growth/export",31,manager,body,"aal2",400).andExpect(status().isForbidden());
+    assertEquals(before,call("GET","/analytics/exports/history",31,manager,null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    call("GET","/report-templates/verified-financial-metrics"+range+"&status=ACTIVE",31,manager,null).andExpect(status().isBadRequest());
+    call("GET","/report-templates/user-growth"+range+"&classification=UNKNOWN",31,manager,null).andExpect(status().isBadRequest());
+    call("GET","/report-templates/subscription-performance"+range+"&classification=PAID_VERIFIED",31,manager,null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UNAVAILABLE")).andExpect(jsonPath("$.rows[0].membership_grants").isEmpty());
+    call("GET","/report-templates/user-growth?from="+day+"&until="+java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(1),31,manager,null).andExpect(status().isBadRequest());
+    call("GET","/report-templates/user-growth?from=0001-01-01&until=0001-01-02",31,manager,null).andExpect(status().isBadRequest());
+  }
+
+  @Test void dedicatedFinancialAmountsStayUnavailableAndSourcePermissionRevocationHidesPriorExportMetadata() throws Exception {
+    String manager=login(31),finance=login(35),day=java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString();
+    String path="/report-templates/verified-financial-metrics";
+    call("GET",path+"?from="+day+"&until="+day,35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UNAVAILABLE")).andExpect(jsonPath("$.rows.length()").value(9)).andExpect(jsonPath("$.rows[?(@.amount!=null)]").isEmpty());
+    String exported=object(call("POST",path+"/export",35,finance,json.writeValueAsString(Map.of("from",day,"until",day))).andExpect(status().isOk())).get("id").toString();
+    call("GET","/analytics/exports/history",35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.id=='"+exported+"')]").isNotEmpty());
+    call("PATCH","/principals/"+u(35),31,manager,change("ANALYST","active",1)).andExpect(status().isOk());String analyst=login(35);
+    call("GET","/analytics/exports/history",35,analyst,null).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.id=='"+exported+"')]").isEmpty());
+    call("GET",path+"?from="+day+"&until="+day,35,analyst,null).andExpect(status().isForbidden());
+    owner("do $$begin if not exists(select 1 from admin_private.report_exports where id='"+exported+"') then raise exception 'Revocation deleted immutable export history';end if;end$$;");
+  }
+
+  @Test void dedicatedMembershipReportRequiresFiveOwnersAndNeverCallsActiveGrantsPaidSales() throws Exception {
+    String finance=login(35);
+    owner("insert into auth.users(id) select ('76300000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid from generate_series(1,5)i;insert into public.subscription_grants(user_id,entitlement,source,source_key,starts_at,expires_at) select id,'creator_pro','legacy','legacy:dedicated-report:'||id,'2021-04-02','2030-01-01' from public.users where id::text like '76300000-%';insert into public.subscription_grants(user_id,entitlement,source,source_key,starts_at,expires_at) select '76300000-0000-0000-0000-000000000001','creator_pro','google_play','google:'||encode(sha256(convert_to('synthetic-duplicate-owner-'||i,'UTF8')),'hex'),'2021-04-03','2030-01-01' from generate_series(1,5)i;");
+    String response=call("GET","/report-templates/subscription-performance?from=2021-04-02&until=2021-04-03",35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$.rows[?(@.classification=='LEGACY')].membership_grants").value(org.hamcrest.Matchers.hasItem(5))).andExpect(jsonPath("$.rows[?(@.classification=='UNKNOWN')].availability").value(org.hamcrest.Matchers.hasItem("SUPPRESSED"))).andExpect(jsonPath("$.rows[?(@.classification=='UNKNOWN')].membership_grants").value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.nullValue()))).andReturn().getResponse().getContentAsString();
+    assertFalse(response.contains("76300000-"));assertFalse(response.contains("source_key"));assertFalse(response.contains("provider_ref"));
+    call("GET","/report-templates/verified-financial-metrics?from=2021-04-02&until=2021-04-03",35,finance,null).andExpect(status().isOk()).andExpect(jsonPath("$.rows[?(@.amount!=null)]").isEmpty());
+  }
+
+  @Test void dedicatedBookingExportNeutralizesPublicLabelFormulaAndExcludesPrivateBookingFields() throws Exception {
+    String manager=login(31);
+    owner("insert into auth.users(id) select ('76400000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid from generate_series(1,5)i;update public.users set primary_role='client' where id::text like '76400000-%';insert into auth.users(id) select ('76500000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid from generate_series(1,5)i;update public.users set primary_role='talent' where id::text like '76500000-%';insert into public.talent_profiles(id,display_name,category_id,city,day_rate,bio,published) select id,'Synthetic CSV talent','actors','=HYPERLINK(\"https://example.test\")',1000,'Public fixture',true from public.users where id::text like '76500000-%';insert into public.bookings(client_id,talent_id,project_type,proposed_date,location,requirements,indicative_budget,created_at) select ('76400000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid,('76500000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid,'Synthetic CSV export',current_date+1,'Private exact address never exported','Private production requirements never exported',88888,'2021-04-04' from generate_series(1,5)i;");
+    String csv=object(call("POST","/report-templates/booking-performance/export",31,manager,"{\"from\":\"2021-04-04\",\"until\":\"2021-04-04\"}").andExpect(status().isOk())).get("csv").toString();
+    assertTrue(csv.contains("\"'=HYPERLINK"));assertFalse(csv.contains("\"=HYPERLINK"));
+    for(String secret:List.of("Private exact address","Private production requirements","88888","76400000-","76500000-"))assertFalse(csv.contains(secret));
+  }
+
+  @Test void dedicatedReportRowBudgetRejectsLargeWindowBeforeExportAuditCommit() throws Exception {
+    String session=login(31),from=java.time.LocalDate.now(java.time.ZoneOffset.UTC).minusDays(365).toString(),until=java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString();
+    var before=call("GET","/analytics/exports/history",31,session,null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    call("GET","/report-templates/engagement-retention?from="+from+"&until="+until,31,session,null).andExpect(status().isUnprocessableEntity());
+    call("POST","/report-templates/engagement-retention/export",31,session,json.writeValueAsString(Map.of("from",from,"until",until))).andExpect(status().isUnprocessableEntity());
+    assertEquals(before,call("GET","/analytics/exports/history",31,session,null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
   }
 
   @Test void engagementWindowsAreDistinctSuppressedScopedAndWithdrawnTransactionally() throws Exception {

@@ -1,0 +1,8 @@
+{
+  "historical_reference": "2082d9ea5aa5e810ddb1d639aef2c495b34664b2",
+  "historical_migrations_byte_identical": 46,
+  "apply_after": "20261203100000_investigation_source_boundaries.sql",
+  "forward_file": "supabase/migrations/20261203110000_dedicated_report_contracts.sql",
+  "sha256": "35d2cab555e31fa9fcd335eaf7105157ca990e2f2c4b430770d308320c6a1142",
+  "hosted_execution": "NOT AUTHORIZED / NOT PERFORMED"
+}

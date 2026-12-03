@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { REPORT_IDS } from '../src/lib/report-templates.ts';
 import {
   adminCookiePolicy,
   allowedBackend,
@@ -291,6 +292,24 @@ test('investigation source proxy allows only bounded source reads and rejects wr
     'operations/investigations/sources/secrets',
     `operations/investigations/sources/billing-anomalies/${uuid}/replay`,
     'operations/investigations/sources/access-denials/../../../principals',
+  ])
+    assert.equal(allowedBackend('GET', path), false);
+});
+
+test('twelve dedicated report proxy contracts allow reads and exact audited export actions only', () => {
+  assert.equal(REPORT_IDS.length, 12);
+  assert.equal(allowedBackend('GET', 'report-templates'), true);
+  for (const id of REPORT_IDS) {
+    assert.equal(allowedBackend('GET', `report-templates/${id}`), true);
+    assert.equal(allowedBackend('POST', `report-templates/${id}/export`), true);
+    for (const verb of ['POST', 'PATCH', 'DELETE'])
+      assert.equal(allowedBackend(verb, `report-templates/${id}`), false);
+    assert.equal(allowedBackend('GET', `report-templates/${id}/export`), false);
+  }
+  for (const path of [
+    'report-templates/private-messages',
+    'report-templates/user-growth/sql',
+    'report-templates/../../principals',
   ])
     assert.equal(allowedBackend('GET', path), false);
 });

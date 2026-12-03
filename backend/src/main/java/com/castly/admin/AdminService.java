@@ -21,6 +21,8 @@ public class AdminService {
   private boolean billingEnabled;
   @org.springframework.beans.factory.annotation.Value("${castly.admin.investigation-sources-enabled:false}")
   private boolean investigationSourcesEnabled;
+  @org.springframework.beans.factory.annotation.Value("${castly.admin.report-templates-enabled:false}")
+  private boolean reportTemplatesEnabled;
   @org.springframework.beans.factory.annotation.Value("${castly.admin.users-enabled:false}")
   private boolean usersEnabled;
 
@@ -234,7 +236,7 @@ public class AdminService {
         false,
         db -> {
           var result = principal(db, id.user());
-          result.put("modules", Map.of("user_management", usersEnabled,"operations",operationsSettings.operations(),"analytics",operationsSettings.analytics(),"exports",operationsSettings.exports(),"support",supportEnabled,"billing",billingEnabled&&operationsSettings.operations(),"investigation_sources",investigationSourcesEnabled&&operationsSettings.operations()));
+          result.put("modules", Map.of("user_management", usersEnabled,"operations",operationsSettings.operations(),"analytics",operationsSettings.analytics(),"exports",operationsSettings.exports(),"support",supportEnabled,"billing",billingEnabled&&operationsSettings.operations(),"investigation_sources",investigationSourcesEnabled&&operationsSettings.operations(),"report_templates",reportTemplatesEnabled&&operationsSettings.analytics()));
           result.put(
               "expires_at",
               db.sql("select expires_at::text from admin_private.sessions where id=:s")

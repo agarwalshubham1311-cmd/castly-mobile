@@ -879,3 +879,110 @@ test('purpose-scoped investigation source detail and correlation retain private 
     });
   }
 });
+
+test('dedicated report templates preserve source contracts, accessible layouts and financial unavailability', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240000);
+  await signin(page, 'report-review@example.test');
+  await expect(page.getByRole('heading', { name: 'Administrator overview' })).toBeVisible();
+  await page.getByRole('link', { name: 'Report templates', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Report catalogue', exact: true })).toBeVisible();
+  const catalog = await page.request.get('/api/backend/report-templates');
+  expect(catalog.status()).toBe(200);
+  const definitions = (await catalog.json()).items as {
+    id: string;
+    title: string;
+    columns: { key: string }[];
+  }[];
+  expect(definitions).toHaveLength(12);
+  const dir =
+    process.env.CASTLY_ADMIN_SCREENSHOT_DIR ??
+    path.join(process.cwd(), '../artifacts/phase7/m73-m74/screenshots');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const definition of definitions) {
+    await page.goto(`/reports/templates/${definition.id}`);
+    await expect(page.getByRole('heading', { name: definition.title, exact: true })).toBeVisible();
+    await expect(page.getByText('Applied UTC window:', { exact: false })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
+    await page.getByText('Column definitions', { exact: true }).click();
+    for (const column of definition.columns) {
+      await expect(
+        page.locator('dt').filter({ hasText: column.key.replaceAll('_', ' ') }),
+      ).toHaveCount(1);
+    }
+    for (const [width, height] of [
+      [360, 800],
+      [390, 844],
+      [430, 932],
+      [1440, 1000],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+        .toBe(true);
+      expect(
+        (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations,
+      ).toEqual([]);
+      await page.screenshot({
+        path: path.join(dir, `report-${definition.id}-${width}.png`),
+        fullPage: true,
+      });
+    }
+  }
+  await page.goto('/reports/templates/verified-financial-metrics');
+  await expect(page.getByText('Applied UTC window:', { exact: false })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'UNAVAILABLE', exact: true })).toHaveCount(9);
+  await page.getByRole('button', { name: 'Review dedicated CSV export' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Confirm dedicated download' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^castly-.*\.csv$/);
+  const filePath = await file.path();
+  const csv = fs.readFileSync(filePath!, 'utf8');
+  expect(csv).toContain('iso_currency');
+  expect(csv.match(/UNAVAILABLE/g)).toHaveLength(9);
+  expect(csv).not.toContain('purchase_token');
+  const context = await browser.newContext();
+  const analyst = await context.newPage();
+  await signin(analyst, 'analyst@example.test');
+  await expect(analyst.getByRole('heading', { name: 'Administrator overview' })).toBeVisible();
+  await analyst.getByRole('link', { name: 'Report templates', exact: true }).click();
+  await expect(analyst.getByRole('link', { name: /Verified financial metrics/ })).toHaveCount(0);
+  expect(
+    (
+      await analyst.request.get(
+        `/api/backend/report-templates/verified-financial-metrics?from=${new Date().toISOString().slice(0, 10)}&until=${new Date().toISOString().slice(0, 10)}`,
+      )
+    ).status(),
+  ).toBe(403);
+  await analyst.goto('/reports/templates/user-growth');
+  await expect(analyst.getByText('Applied UTC window:', { exact: false })).toBeVisible();
+  await expect(analyst.getByRole('button', { name: 'Review dedicated CSV export' })).toBeVisible();
+  await context.close();
+  const readOnlyContext = await browser.newContext();
+  const operations = await readOnlyContext.newPage();
+  await signin(operations, 'operations@example.test');
+  await expect(operations.getByRole('heading', { name: 'Administrator overview' })).toBeVisible();
+  await operations.getByRole('link', { name: 'Report templates', exact: true }).click();
+  await expect(
+    operations.getByRole('heading', { name: 'Report catalogue', exact: true }),
+  ).toBeVisible();
+  await operations.goto('/reports/templates/operational-health');
+  await expect(operations.getByText('Applied UTC window:', { exact: false })).toBeVisible();
+  await expect(operations.getByRole('button', { name: 'Review dedicated CSV export' })).toHaveCount(
+    0,
+  );
+  expect(
+    (
+      await operations.request.post('/api/backend/report-templates/operational-health/export', {
+        data: {
+          from: new Date().toISOString().slice(0, 10),
+          until: new Date().toISOString().slice(0, 10),
+        },
+      })
+    ).status(),
+  ).toBe(403);
+  await readOnlyContext.close();
+});

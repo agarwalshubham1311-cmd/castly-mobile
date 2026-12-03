@@ -95,3 +95,17 @@ Checkpoint `88788f0` preserves the secure billing/provenance/supply/enforcement 
 - Forty-five historical migrations from checkpoint88788f0 remain byte-identical. The new source-boundary proposal is forward-only, reviewed hash in source-boundary-migration-hash.json. No hosted execution.
 
 Next: twelve dedicated report templates/contracts/CSV and remaining analytic, retention, recovery and mixed-benchmark closure. Report drafts are preserved outside the build worktree in /workspace/castly-validation/m734-2026-12-03/ReportTemplateDefinitions.java and ReportTemplates.java until this checkpoint is committed, to keep its validation snapshot isolated. Do not publish, deploy or claim full milestone completion.
+
+## Dedicated report checkpoint, 3 December
+
+Implemented twelve independent report schemas, source-purpose read/export intersection, bounded real-source JSON/CSV, current-source permission revocation for immutable export history, and responsive catalogue/review pages. New default-false CASTLY_ADMIN_REPORT_TEMPLATES_ENABLED. Forward migration 20261203110000 only; 46 historical migrations from 2082d9e byte-identical. See dedicated-report-contracts.md and dedicated-report-migration-hash.json.
+
+- Fresh Java 21 clean verify **322 passed**, zero failures/errors/skips. Reconciled clean verify **322 passed**, including the missing-required-date sanitized-400 regression added after the fresh run. Repeat complete final regression after remaining implementation.
+- SQL security **493 PASS assertions**; SQL reconciliation **1,140 gates**.
+- Admin typecheck/lint/format/production build passed; **21 helper/security tests**, helper lines100%, branches97.56% (not entire React app coverage).
+- New dedicated report real BFF/Spring/PostgreSQL browser scenario **1 passed**, reviewing all twelve pages at four viewport sizes with Axe AA and overflow assertions; verifies actual unavailable financial CSV, analyst finance denial and read-only operations access without export permission. Earlier seven scenarios have not yet been repeated with this addition.
+- **48 new report PNGs** fully decoded, positive dimensions and SHA-256 verified; report-templates-gallery-2026-12-03.html and companion manifest under artifacts/phase7/m73-m74.
+- Mobile typecheck/lint, **78 unit and 23 component tests** passed. Current report changes do not alter mobile UI. Real Spring mobile, final exports, audits and comprehensive final suite remain pending.
+- First Chromium attempt used the wrong executable environment variable and never launched a browser. Next test correctly exposed the empty Next route-announcer alert (now excludes empty framework announcements while preserving content errors) and a malformed missing-date test request; corrected the request and added backend missing-parameter 400 handling. Final scenario passed without weakening permissions, quotas or expected financial results.
+
+Templates are implemented, but their transparent limitations do not close unfinished effective-inventory, lifecycle, duration, retention/recovery and performance work. Next independent work: booking cancellation-code filtering and purpose-scoped restriction/escalation oversight. No publishing or hosted execution.

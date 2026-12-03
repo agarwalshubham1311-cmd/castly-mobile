@@ -25,6 +25,7 @@ public class ApiErrors {
     HttpMessageNotReadableException.class,
     MethodArgumentTypeMismatchException.class,
     org.springframework.web.bind.MissingRequestHeaderException.class,
+    org.springframework.web.bind.MissingServletRequestParameterException.class,
     IllegalArgumentException.class
   })
   ProblemDetail invalid(Exception e) {

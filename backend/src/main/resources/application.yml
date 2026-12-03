@@ -34,6 +34,7 @@ castly:
   admin:
     operations-enabled: ${CASTLY_ADMIN_OPERATIONS_ENABLED:false}
     investigation-sources-enabled: ${CASTLY_ADMIN_INVESTIGATION_SOURCES_ENABLED:false}
+    report-templates-enabled: ${CASTLY_ADMIN_REPORT_TEMPLATES_ENABLED:false}
     analytics-enabled: ${CASTLY_ADMIN_ANALYTICS_ENABLED:false}
     exports-enabled: ${CASTLY_ADMIN_EXPORTS_ENABLED:false}
     enabled: ${CASTLY_ADMIN_ENABLED:false}
