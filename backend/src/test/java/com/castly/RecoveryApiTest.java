@@ -101,6 +101,11 @@ class RecoveryApiTest extends M734TestSupport {
    worker.restart(UUID.randomUUID(),run);worker.step(UUID.randomUUID(),run,500);assertEquals("COMPLETED",worker.publish(UUID.randomUUID(),run).get("state"));
    long expected=raw.sql("select count(*) from admin_private.activity_cells where day=:day::date").param("day",day).query(Long.class).single();
    long actual=raw.sql("select coalesce(sum(value),0) from admin_private.metric_cells where kind='engagement' and day=:day::date").param("day",day).query(Long.class).single();assertEquals(expected,actual,"withdrawn subject must never be restored by staged repair");
-  } finally {owner("delete from auth.users where id='"+actor+"';");disableWorker();}
+  } finally {
+   // Production preference writes legitimately create non-cascading trust rate-limit facts.
+   // Remove only this test-owned synthetic actor's fixture dependencies before its account.
+   try {owner("delete from trust_private.rate_limits where user_id='"+actor+"';delete from auth.users where id='"+actor+"';");}
+   finally {disableWorker();}
+  }
  }
 }
