@@ -1,4 +1,5 @@
 process.env.TEST_URL ||= 'http://127.0.0.1:8086';
+const supportOnly = process.argv.includes('--support-only');
 // Real Spring HTTP + PostgreSQL; only Supabase Auth/JWKS are local test fixtures. No hosted requests.
 const { assert, launch, go, ready, noOverflow } = require('./browser-utils.cjs');
 const http = require('node:http');
@@ -14,7 +15,7 @@ const issuer = 'http://127.0.0.1:8098/auth/v1',
   api = 'http://127.0.0.1:8080/api/v1';
 const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'local-e2e', alg: 'ES256', use: 'sig' };
-function token(id) {
+function token(id, administrative = false) {
   const enc = (data) => Buffer.from(JSON.stringify(data)).toString('base64url');
   const value =
     enc({ alg: 'ES256', typ: 'JWT', kid: jwk.kid }) +
@@ -24,6 +25,7 @@ function token(id) {
       sub: id,
       aud: 'authenticated',
       role: 'authenticated',
+      ...(administrative ? { aal: 'aal2', session_id: '00000000-0000-0000-0000-000000000900', amr: [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) }] } : {}),
       iat: Math.floor(Date.now() / 1000),
       exp: Math.floor(Date.now() / 1000) + 3600,
     });
@@ -128,6 +130,10 @@ async function until(url) {
           SUPABASE_JWT_ISSUER: issuer,
           JWT_SIGNING_MODE: 'jwks',
           CASTLY_NOTIFICATIONS_ENABLED: 'true',
+          CASTLY_SUPPORT_ENABLED: String(supportOnly),
+          CASTLY_ADMIN_ENABLED: String(supportOnly),
+          CASTLY_ADMIN_OPERATIONS_ENABLED: String(supportOnly),
+          CASTLY_ADMIN_AUDIT_KEY: 'synthetic-mobile-browser-audit-key-at-least-32-characters',
           CASTLY_PHASE6_WORKER_ENABLED: 'false',
           CASTLY_PHASE6_WORKER_JDBC_URL: '',
           CASTLY_PHASE6_WORKER_DB_USER: '',
@@ -198,6 +204,59 @@ async function until(url) {
       await page.getByLabel('Password', { exact: true }).fill('local-test-password');
       await page.getByRole('button', { name: 'Sign in', exact: true }).click();
       await page.getByRole('button', { name: 'Account settings', exact: true }).waitFor();
+    }
+    if (supportOnly) {
+      await login(a, 'client@example.test');
+    // Trusted fixture bootstrap only; every case/reply/privacy operation below uses real HTTP authorization.
+    const supportAdmin = '00000000-0000-0000-0000-000000000031';
+    const supportBootstrap = spawnSync('docker', ['exec', '-i', 'castly-spring-test-db', 'psql', '-U', 'postgres', '-d', 'castly_spring_test', '-v', 'ON_ERROR_STOP=1'], {
+      input: `begin; insert into auth.users(id) values('${supportAdmin}') on conflict(id) do nothing; set local castly.admin_bootstrap_reviewed='M7.1-owner-approved'; insert into admin_private.principals(user_id,roles,state) values('${supportAdmin}',array['SUPER_ADMIN'],'active'); commit;`,
+      encoding: 'utf8',
+    });
+    assert.equal(supportBootstrap.status, 0, supportBootstrap.stderr);
+    const supportHeaders = { Authorization: 'Bearer ' + token(supportAdmin, true), 'Content-Type': 'application/json' };
+    const supportSessionResponse = await fetch(api + '/admin/sessions', { method: 'POST', headers: supportHeaders });
+    assert.equal(supportSessionResponse.status, 200);
+    supportHeaders['X-Castly-Admin-Session'] = (await supportSessionResponse.json()).session.id;
+    const supportCaseResponse = await fetch(api + '/admin/operations/cases', {
+      method: 'POST', headers: supportHeaders,
+      body: JSON.stringify({ request_key: crypto.randomUUID(), category: 'user', resource_id: client, priority: 'NORMAL' }),
+    });
+    assert.equal(supportCaseResponse.status, 200, await supportCaseResponse.clone().text());
+    const supportCaseId = (await supportCaseResponse.json()).id;
+    assert.ok(supportCaseId);
+    const confidentialNote = 'Confidential staff-only note excluded from participant conversation.';
+    const supportNoteResponse = await fetch(api + '/admin/operations/cases/' + supportCaseId + '/notes', {
+      method: 'POST', headers: supportHeaders,
+      body: JSON.stringify({ request_key: crypto.randomUUID(), note: confidentialNote }),
+    });
+    assert.equal(supportNoteResponse.status, 200);
+    await go(a, '/support', 'Your support cases');
+    await a.getByRole('button', { name: 'Open support case', exact: true }).waitFor();
+    await responsiveCapture(a, 'support-directory');
+    await a.getByRole('button', { name: 'Open support case', exact: true }).click();
+    await a.getByText('Case status: OPEN', { exact: true }).waitFor();
+    await a.getByRole('textbox', { name: 'Reply to support', exact: true }).fill('A participant reply sent through the real Spring support API.');
+    await a.getByRole('button', { name: 'Send support reply', exact: true }).click();
+    await a.getByText('A participant reply sent through the real Spring support API.', { exact: true }).waitFor();
+    assert.equal(await a.getByText(confidentialNote, { exact: true }).count(), 0);
+    await a.getByRole('button', { name: 'Request case access review', exact: true }).click();
+    await a.getByText('Access review · Awaiting independent review', { exact: true }).waitFor();
+    for (const path of ['/support/cases/' + supportCaseId, '/support/cases/' + supportCaseId + '/messages']) {
+      const outsiderResponse = await fetch(api + path, { headers: { Authorization: 'Bearer ' + token(outsider) } });
+      assert.equal(outsiderResponse.status, 404);
+    }
+    const ownerHistory = await fetch(api + '/support/cases/' + supportCaseId + '/messages', { headers: { Authorization: 'Bearer ' + token(client) } });
+    assert.equal(ownerHistory.status, 200);
+    const ownerPayload = JSON.stringify(await ownerHistory.json());
+    assert.match(ownerPayload, /A participant reply sent through the real Spring support API/);
+    assert.equal(ownerPayload.includes(confidentialNote), false);
+    assert.equal(ownerPayload.includes('sender_id'), false);
+    await responsiveCapture(a, 'support-owner-privacy');
+    console.log('PASS: real mobile support directory/reply/privacy request, signed-MFA admin case creation, confidential-note isolation and outsider denial; no staff authority or privacy approval granted to the owner.');
+      assert.deepEqual(bypass, []);
+      assert.deepEqual(errors, []);
+      return;
     }
     await login(b, 'talent@example.test');
     await b.getByRole('button', { name: 'Manage talent profile', exact: true }).click();
