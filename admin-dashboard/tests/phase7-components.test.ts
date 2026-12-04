@@ -65,3 +65,11 @@ test('appeal backlog shows capture coverage and unknown completed-day observatio
   assert.match(html, /aria-label="Completed-day overdue appeal observations"/);
   assert.doesNotMatch(html, /<td>0<\/td>/);
 });
+
+test('archive status retains earlier unresolved artifacts when a later artifact verifies', () => {
+  const html = rendered('archive-unresolved');
+  assert.match(html, /Code: VERIFIED/);
+  assert.match(html, /Unresolved archive artifacts: 2/);
+  assert.match(html, /does not clear earlier unresolved artifacts/);
+  assert.match(html, /Source retirement BLOCKED/);
+});

@@ -33,6 +33,7 @@ export interface ArchiveStatus {
     source_retirement_status: string;
     source_retirement_reason: string;
     verified_batches: number;
+    unresolved_artifacts?: number | null;
     last_verified_at: string | null;
     last_verification_code: string | null;
   } | null;
@@ -165,6 +166,11 @@ export function ArchiveFacts({ value }: { value: ArchiveStatus }) {
             Verified batches: {value.audit_archive.verified_batches}. Last verified:{' '}
             {value.audit_archive.last_verified_at ?? 'No verification observation'}. Code:{' '}
             {value.audit_archive.last_verification_code ?? '—'}.
+          </p>
+          <p>
+            Unresolved archive artifacts:{' '}
+            {value.audit_archive.unresolved_artifacts ?? 'Unavailable'}. A later verification does
+            not clear earlier unresolved artifacts.
           </p>
         </>
       ) : (

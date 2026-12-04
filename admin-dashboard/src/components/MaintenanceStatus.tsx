@@ -16,7 +16,7 @@ export function MaintenanceStatus({
   const result = useResource<RecoveryStatus | ArchiveStatus>(`operations/${kind}-status`, allowed);
   if (!allowed) return null;
   return (
-    <section className="card">
+    <section className="card ops-prose">
       <h2>{kind === 'recovery' ? 'Projection recovery status' : 'Archive and retention status'}</h2>
       {result.loading && <p role="status">Loading safe maintenance observations…</p>}
       {result.error && (

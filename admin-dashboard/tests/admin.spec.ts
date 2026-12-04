@@ -1302,6 +1302,11 @@ test('maintenance status remains read-only, permission-scoped and disabled by de
     page.getByRole('heading', { name: 'Immutable audit preservation', exact: true }),
   ).toBeVisible();
   await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
+  await expect(
+    page.getByText(`Unresolved archive artifacts: ${archive.audit_archive.unresolved_artifacts}.`, {
+      exact: false,
+    }),
+  ).toBeVisible();
   await captureFinalResponsive(page, 'final-privacy-archive');
   const context = await browser.newContext();
   const analyst = await context.newPage();

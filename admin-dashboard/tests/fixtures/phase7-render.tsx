@@ -93,7 +93,7 @@ if (scenario === 'financial') {
       />,
     ),
   );
-} else if (scenario === 'archive') {
+} else if (scenario === 'archive' || scenario === 'archive-unresolved') {
   console.log(
     renderToStaticMarkup(
       <ArchiveFacts
@@ -104,6 +104,18 @@ if (scenario === 'financial') {
           worker_enabled: false,
           policy_approved: false,
           scope: 'Synthetic unavailable schema',
+          audit_archive:
+            scenario === 'archive-unresolved'
+              ? {
+                  mode: 'ENCRYPTED_APPEND_ONLY_PRESERVATION',
+                  source_retirement_status: 'BLOCKED',
+                  source_retirement_reason: 'Immutable source guard preserved',
+                  verified_batches: 3,
+                  unresolved_artifacts: 2,
+                  last_verified_at: '2026-01-03T00:00:00Z',
+                  last_verification_code: 'VERIFIED',
+                }
+              : undefined,
           active_dataset_holds: null,
           runs: [],
           limitations: ['Production activation requires approval'],
