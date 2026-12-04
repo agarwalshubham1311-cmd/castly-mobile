@@ -128,3 +128,40 @@ Effective unique verification and distinct interval-unioned access/classified st
 Fresh/reconciled Java21 verify each328 passed before the last disabled-composition/period-visibility clarification; final targeted verify4 passed with it (expected complete suite329). SQL511 PASS notices; reconciliation1176 gates. Admin24 helper/security tests,100% helper lines/96.88% branches, type/lint/format/build. Full browser invocation first9 passed then found a populated-table keyboard focus defect; corrected with a labelled focusable scroll region. Final executive scenario1 passed separately after that fix and chart/funnel additions at all4 viewports. Do not claim a clean ten-test single invocation yet.232 PNG files decoded/hashes refreshed;48 committed migrations byte-identical and the new03130000 hash recorded. Admin dependency audit0; mobile3 moderate,0 high/critical. No hosted changes or production activation.
 
 Next: aggregate trust/support/SLA durations. An uninstalled draft lives outside the build worktree at /workspace/castly-validation/m734-2026-12-03/pending-lifecycle-timing.sql. It is NOT validated, migrated, or part of this checkpoint; inspect and test before importing. Retention/archival, subscription lifecycle, recovery, final mixed benchmarks and complete final acceptance still remain mandatory.
+
+## Accelerated completion,4 December
+
+Scope frozen under accelerated-completion-2026-12-04.md. Explicit parallel-agent authorization, separate ownership: lifecycle timing/appeals; subscription cohorts; safe retention/archive; bounded projection recovery; existing admin presentation; isolated mixed benchmark harness. Root coordinates all shared migrations/config/API/report wiring and serial database-resetting validation. Current base0e2df07; interrupted lifecycle files preserved. Do not publish/deploy/activate. Final revision must receive complete validation; historical328 runs are not final acceptance. Validation logs now /workspace/castly-validation/m734-2026-12-04/.
+
+
+## Resumed final integration — 4 December
+
+Parallel module implementation resumed from preserved local changes; no historical migration changes (49 committed migration files compared byte-for-byte with0e2df07).
+
+- Mobile TypeScript passed;78unit and23component tests passed. Initial lint caught missing node:buffer import in new benchmark harness; corrected, full rerun pending.
+- Expo offline web export passed. Admin30unit/security tests passed; lint passed. Scoped formatting correction applied; complete formatting/build/browser pending.
+- First combined compile/SQL attempts found new subscription query alias syntax and test generic assertion issues; corrected; targeted suites in progress. These initial failures are not reported as passing.
+- Security review identified default PUBLIC TEMP privilege can undermine trigger-depth guards through user-created temporary triggers. New local-only migration hardening and spoof-trigger regression tests are required before maintenance functionality can pass review. Database-wide TEMP compatibility must be reviewed before any hosted deployment. No hosted privileges were changed.
+- Audit preservation will retain original append-only source guards. Source audit retirement remains an explicit blocker under the owner's permitted safe-archival exception.
+
+## Saved execution position — 4 December, after quota reset
+
+- Source commits:253cdf3 lifecycle/subscription;c8ec555 archival/recovery;eb6c714 report/status/UI integration;5fb8c77 synthetic consent cleanup;7195a61 final-schema benchmark. Do not redo completed implementation.
+- Final fresh Java21cleanverify **358PASS,0fail/error/skip**. Initial full attempt failed only synthetic cleanup FK; corrected and targetedRecovery5PASS before clean full rerun. FreshJaCoCo lines89.03%,branches67.89% (whole backend).
+- Exact fullSQLsecurity **614PASS notices**; SQLreconciliation **1,382gates**.49historical migration files unchanged;53final migration hashes match.
+- Admin31tests/typecheck/lint/format/build pass. First fullbrowser invocation passed identity2+users3, then caught actual360px maintenance enum overflow. Existingops-prose wrapping class is the corrective UIchange; assertions unchanged. Dedicated operations rerun and then default9groups/12tests in progress. Preserve failed-log evidence; do not claim fullbrowserPASS yet.
+- Mobile typecheck/lint;78unit+23component tests and connectedHTTP fixture passed. Offline mock/connected Expo exports passed. Actual Spring mobile workflow remains pending this revision.
+- Final benchmark clean10k run passed136/136API,50SQLreads,0functional failures. Source-trigger seed44.688s, mixed3.801s, quietrecovery dryrun1.989s/rebuild2.049s; concurrent stale recovery rejected.100k/1m mixed tiers unexecuted, no productioncapacity claim. See committed report/evidence; rawbackendlog moved to externalvalidation directory.
+- Still mandatory: fulladminbrowser success, reconciledJava21cleanverify, actualSpringmobileworkflow, finaldecodedPNGmanifest/gallery, consolidatedreport/changedinventory, finaldocumentationcommit, sanitizedZIP/bundle/externalmetadata and cleanstatus. MainfixtureDB suites remain sequential. No publishing/hostedmutation/deployment/Phase8 work.
+
+### Next saved continuation position
+
+Reconciled Java21cleanverify now **358PASS/0fail/error/skip**, matching fresh358. JaCoCo both schemas lines89.03%,branches67.89%. Maintenance wrapping/unresolved-count presentation committed22a84c1. Finaladmin32units and type/lint/format/build pass. Exact report dt label locator corrected after a metric/metric-value substring ambiguity; targetedreports1, final-analytics1 and maintenance1 allPASS. Full9group12test browser invocation is running again in admin-browser.log; owner finish_browser coordinates mainDB. Do not run resetting suites until it releases.
+
+Root extended tests/spring-e2e.cjs with an actual owner support directory/reply/privacy-request workflow, signed-MFA realadmincasecreation and confidential-note/outsider isolation. Fixture-only flags enable support/admin locally; no application code or production defaults changed. Syntax/scopedlint pass; actualworkflow stillmust run after fulladminbrowser. Connectedexport already exists at externalvalidation/connected-web; serve-web on8086. FinalPNG/gallery builder and clean-tree reviewZIP/bundle generator saved externally under /workspace/castly-validation/m734-2026-12-04/.
+
+## Final local acceptance checkpoint
+
+All required local validation is complete. Fresh/reconciledJava21verify358each; SQLsecurity614/reconciliation1382; admin32units plus12realbrowser tests across9sequentialgroups withAxe/responsive checks; mobile78units+23components, HTTPfixture and both realSpring business/support workflows; mock/connectedExpoexports; type/lint/format/build; migrationintegrity49historical/53hashes. New support test uses an independent lifecycle to preserve the opt-in legacy-adminMFA boundary, and existing snake_case request contracts. No assertion or authorization was weakened.
+
+All248PNG files decode withpositive dimensions+SHA256. Finalgallery includes214finalrevisioncaptures;34historicalimages are separatelyidentified. Finalsource/deliverycommit and cleanworkingtree are verified during externalZIP/bundle packaging. Audit-source retirement remainsBLOCKED under the explicit safe-archival exception; moderate mobilepackage findings and Phase8releasegates remain disclosed. Stop forownerreview; do notpublish/merge/deploy/modifyhostedservices/enableworkers/startPhase8.

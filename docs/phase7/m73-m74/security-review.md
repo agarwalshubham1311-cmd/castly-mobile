@@ -27,3 +27,15 @@ The checkpoint is **partial Phase7 functional coverage**, not a claim that every
 ## Owner policy clarification pending
 
 No approved retention, deletion, redaction or legal-hold policy was found for the new support/investigation content. A clarification was requested while local validation continued. No deadlines were invented and no real data/module was enabled. This policy must be approved and implemented before using case content with real personal data. Immutable decision/audit history must remain separate from any approved future content redaction.
+
+## Final module review — 4 December 2026
+
+See final-module-contracts-2026-12-04.md and final-blocker-register-2026-12-04.md. New lifecycle raw facts and subscription access/financial relationships are private source-linked records, not anonymous datasets. Only suppressed aggregate views reach independently authorized admin purposes. Fixed read-only maintenance endpoints never execute workers. Maintenance roles defaultNOLOGIN, lack role memberships/ownership/auth/business writes and reject unsafe privilege drift. No SECURITY DEFINER/BYPASSRLS/service-role shortcut was introduced.
+
+A concrete trigger-depth bypass prerequisite was identified: default PUBLIC database TEMP allows arbitrary temporary objects/triggers. New archive migration removes PUBLIC TEMP and maintenance identities fail closed on effectiveCREATE/TEMP. SQL negative tests verify API/worker spoof prerequisites are denied. This database-wide change requires owner compatibility review before hosted adoption; no hosted settings changed.
+
+Audit metadata preservation uses authenticated encrypted write-once envelopes, canonical bounded manifests, chained checkpoints and repeated integrity observations. Original immutable audit source guard remains unchanged. Source audit retirement is blocked; legal approval/keycustody/private external durability/restore and Windows storage ACL certification remain separate release gates. An empty run history or successful historical verification is never represented as current complete archival/durability.
+
+Final npm audit reports admin0 and mobile29moderate propagated Expo/minimatch-chain advisories,0high/critical. This differs from earlier checkpoint advisory counts because advisories/dependency graph assessment changed. Do not call this a clean mobile audit or infer Java/container security from npm. No incompatible automatic SDK downgrade was applied. See raw current JSON evidence in review package.
+
+The initial final full Java attempt found a synthetic fixture cleanup FK failure after actual consent-withdrawal assertions; cleanup was corrected without changing authorization/assertions. Full final suites must be rerun; historical checkpoint successes are not final release validation. Phase6 production worker security remains an independent release gate regardless of these local results.

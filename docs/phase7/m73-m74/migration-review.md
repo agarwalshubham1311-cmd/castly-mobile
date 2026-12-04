@@ -28,3 +28,9 @@ All new flags remain false: CASTLY_ADMIN_OPERATIONS_ENABLED, CASTLY_ADMIN_ANALYT
 4. Reconcile the exact installed schema/grants/triggers and validate private request identity plus negative API/RLS checks in approved staging.
 5. Deploy only after separate approval with all new flags false and workers/providers still disabled. Confirm unchanged booking/conversation/messaging and admin session behavior.
 6. Resolve the documented functional, security, privacy and performance blockers before separately authorizing module exposure. No production-readiness or Phase6 worker readiness follows from this local report.
+
+## Final forward modules — 4 December
+
+New local migrations03140000/04090000/04100000/04110000 add operational lifecycle facts, subscription observations/access spans, safe audit preservation/nonpersonal retention and bounded restricted recovery respectively. Final lexical inventory and SHA256 values are in final-migration-hashes-2026-12-04.json. The49historical files present at0e2df07 were byte-identical at resumed review; after committing new migrations their bytes are frozen too.
+
+041000 deliberately revokes databaseTEMPORARY fromPUBLIC to close arbitrary-temp-trigger spoofing of trigger-depth restrictions. This is broader than a schema grant and requires explicit database-owner compatibility inventory/rehearsal before hosted adoption; none has occurred. Restricted roles must not receive effectiveTEMP/CREATE or membership/ownership workarounds. Do not apply this proposal automatically, run unrestricteddbpush or replay unrelated proposals. All new migrations use SECURITYINVOKER and preserve historical audit/RLS/account enforcement. Three-year audit source deletion is not implemented; safe encrypted archival is independent and the blocker is explicit.

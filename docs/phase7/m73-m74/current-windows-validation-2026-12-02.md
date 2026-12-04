@@ -121,3 +121,22 @@ if ($LASTEXITCODE -ne 0) { throw 'Real Spring/JWT/PostgreSQL mobile workflows fa
 The first runner intercepts HTTP; the second starts actual local Spring and resets disposable PostgreSQL. Both use the same connected Expo export, run sequentially, and do not contact hosted services. Stop the static preview with Ctrl+C. Remove temporary environment settings or close the fixture terminals afterward. Native-device and hosted production certification remain separate Phase 8 gates.
 
 The default admin integration command now runs four sequential fresh fixture lifecycles: identity (2 scenarios), users (3), operations (1), sources (1). This preserves the existing global authentication and per-actor private-operation quotas. Each group receives a new local Spring/Next/Auth/PostgreSQL fixture lifecycle, never a production counter reset. Browser HTML reports are in the runner machine temporary directory under castly-admin-e2e-reports/{identity,users,operations,sources}. CASTLY_ADMIN_TEST_GROUP is diagnostic only; clear it for complete validation. The sources group uses the already-provisioned synthetic administrator39 and waits for MFA completion before navigating.
+
+## Final revision additions — 4 December
+
+The complete default admin runner now uses nine sequential fixture lifecycles: identity, users, operations, sources, reports, booking, executive, final-analytics and maintenance. Clear `CASTLY_ADMIN_TEST_GROUP` for the final full run. The last two exercise actual lifecycle/subscription responses, read-only maintenance statuses, permission/method denials, responsive layouts and Axe checks. Production flags remain false; local runner flags apply only to synthetic child processes.
+
+Fresh/reconciled Java suites now include LifecycleApiTest, SubscriptionLifecycleApiTest, RetentionArchiveApiTest and RecoveryApiTest. SQL/reconciliation commands replay the exact four new migrations and their security suites. Do not individually run a new test against a schema whose migrations have not been replayed. SQL test transactions roll back; fixture-resetting Java/browser/mobile suites must remain sequential.
+
+The archive migration revokes database TEMPORARY from PUBLIC: review this compatibility change before hosted adoption, and do not restore TEMP to restricted app/maintenance roles. No commands here authorize hosted adoption. Audit source retirement is blocked; local verification tests only safe archival and fixed nonpersonal aggregate retirement. Encryption tests use disposable keys, never production keys.
+
+Optional isolated final-schema synthetic benchmark (after all resetting suites; never production):
+
+```powershell
+$env:CASTLY_BENCHMARK_TIERS='10000'
+node .\backend\scripts\phase7-mixed-benchmark.cjs --all *> .\local-validation\mixed-benchmark.log
+if ($LASTEXITCODE -ne 0) { Get-Content .\local-validation\mixed-benchmark.log -Tail 80; throw 'Local mixed benchmark failed' }
+Remove-Item Env:CASTLY_BENCHMARK_TIERS -ErrorAction SilentlyContinue
+```
+
+The benchmark uses a separate named container/database. Review reported limits rather than assuming an existing container has CPU/memory ceilings. Windows requires a loopback-bound local benchmark PostgreSQL port; the harness preserves incompatible older containers and reports explicit safe rename instructions instead of deleting their data. Larger tiers are optional where local resources permit; no production capacity certification follows.

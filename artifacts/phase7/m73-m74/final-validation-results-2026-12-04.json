@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-04",
+  "platform": "Linux Cloud; Java21; synthetic disposable PostgreSQL and Chromium; no native/Windows/hosted certification",
+  "fresh_backend": {
+    "tests": 358,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "reconciled_backend": {
+    "tests": 358,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "sql_security_pass_checks": 614,
+  "sql_reconciliation_gates": 1382,
+  "admin_unit_tests": 32,
+  "admin_browser_tests": 12,
+  "admin_browser_sequential_fixture_groups": 9,
+  "admin_typecheck_lint_format_build": "PASS",
+  "admin_instrumented_coverage": {
+    "lines_percent": 86.12,
+    "branches_percent": 77.48,
+    "functions_percent": 69.57,
+    "scope": "instrumented helper/component files, not entire React application"
+  },
+  "mobile_unit_tests": 78,
+  "mobile_component_tests": 23,
+  "mobile_typecheck_lint": "PASS",
+  "mobile_http_fixture": "PASS",
+  "real_spring_mobile_business_workflow": "PASS",
+  "real_spring_mobile_support_privacy_workflow": "PASS",
+  "expo_mock_and_connected_exports": "PASS",
+  "pngs_decoded": 248,
+  "final_revision_pngs": 214,
+  "historical_pngs_separately_marked": 34,
+  "historical_migrations_unchanged": 49,
+  "final_migration_hashes": 53,
+  "dependency_audit": {
+    "admin": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "mobile": {
+      "info": 0,
+      "low": 0,
+      "moderate": 29,
+      "high": 0,
+      "critical": 0,
+      "total": 29
+    }
+  },
+  "benchmark": {
+    "account_tier": 10000,
+    "authenticated_http_success": 136,
+    "authenticated_http_total": 136,
+    "restricted_sql_reads": 50,
+    "functional_failures": 0,
+    "mixed_seconds": 3.801,
+    "source_seed_seconds": 44.688,
+    "higher_mixed_tiers_executed": false
+  },
+  "remaining_audit_source_retirement": "BLOCKED; original immutable guard preserved; safe archival implemented under owner exception",
+  "phase6_production_worker_gate": "Separate; not certified by these tests",
+  "published_merged_deployed_hosted_modified": false
+}

@@ -1,5 +1,7 @@
 # Current B1–B23 implementation register
 
+Historical checkpoint: superseded for current review by final-blocker-register-2026-12-04.md and final-acceptance-2026-12-04.md.
+
 Incremental local checkpoint, not final acceptance. Supersedes stale policy-blocker descriptions in the 27 November gap review. The owner has approved support/SLA, cancellation, retention, severity and membership semantics; routine implementation does not await another policy decision. Unsupported facts and production certification are distinct from unfinished local engineering. Source evidence and actual completed log scope are in `billing-and-supply-checkpoint-2026-12-02.md`, `enforcement-inventory-contract.md`, `execution-checklist.md` and `/workspace/castly-validation/m734-2026-12-02/`.
 
 | ID | Previous gap | Implemented resolution / main files | Evidence | Remaining limitation | Current classification |

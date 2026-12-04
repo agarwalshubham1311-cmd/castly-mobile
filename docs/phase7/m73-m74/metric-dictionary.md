@@ -54,3 +54,7 @@ Authorized operational workload and non-personal queue counters retain their exi
 The12 dedicated templates have separate date semantics, columns, definitions, filters, provenance and limitations. Bounded JSON/CSV requires source-read purpose; export additionally requires recent MFA and reports.export. Formula neutralization, safe filenames, row/byte limits and immutable actor-only audit remain. Source permission revocation also hides previous export metadata. Downloads cannot be remotely expired.
 
 Actual unavailable financial/history sources and owner-accepted Phase8 hosted/native/cross-replica validation boundaries do not excuse the pending local duration, lifecycle, retirement, recovery or final benchmark work above. Default-false flags and local synthetic validation are not a production-readiness claim.
+
+## Final prospective lifecycle definitions — 4 December
+
+The current additions and availability/formula/privacy rules are defined in final-module-contracts-2026-12-04.md. Lifecycle durations use actual matching endpoints and weighted samples; appeals count review cycles separately. Subscription historical markers, canonical observed periods, access stocks and access-entry retention are distinct record types. Unknown paid consideration/currency/financial lifecycle facts remain unavailable. No subject-linked projection is treated as anonymous for retention.

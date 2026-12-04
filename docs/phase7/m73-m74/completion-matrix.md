@@ -1,47 +1,36 @@
-# M7.3 / M7.4 review matrix
+# M7.3 / M7.4 local acceptance matrix — 4 December 2026
 
-This is a substantial **partial local implementation checkpoint**. Do not label the entire Phase7 complete. No push, merge, deploy, hosted migration or Phase8 implementation is authorized.
+Supported local implementation and consolidated validation are complete for owner review, with the explicit audit-source-retirement exception. No publication, merge, deployment or Phase8 implementation is authorized. Earlier checkpoint documents describe their historical revisions; this matrix describes the current source. See final-module-contracts-2026-12-04.md for definitions and remaining audit-retirement blocker.
 
 ## M7.3
 
-| Requirement | Implemented | Partial / unavailable / remaining |
+| Requirement | Current local implementation | Boundary / acceptance evidence |
 | --- | --- | --- |
-| Central operations | Permission-filtered source-state workload counters, drill-down directories and safe health view; bounded upcoming accepted-booking and unassigned support previews | Numeric upcoming/overdue/unassigned specialized counters and alert rules incomplete |
-| Booking oversight | Exact reference/participant search, status/category/creation/scheduled filters, indexed UUID keysets, detail, observed timeline, participant links, related confidential support cases and RLS-filtered booking-linked dispute metadata | Source has no cancellation reason contract; historical transition times/category snapshots and explicit restriction/dispute/escalation indicators incomplete |
-| Dispute operations | Keyset directory, minimized metadata, roster/recent-MFA private context, participant statements, existing decisions/appeals, version-by-expected-status lock, private evidence service adapter | Assignment is operational coordination, not extra reviewer authority; richer dispute priority/overdue/independent assignment views incomplete |
-| Moderation | Existing report categories/status/source references, roster-protected statement, original decisions/idempotency, confidential cases and account-enforcement navigation | Private target snapshots withheld; full approved evidence inspection and grouping/severity taxonomy incomplete |
-| Support | Existing source-reference validation, actor-bound request keys, priorities, active assignment, versioned explicit state matrix, reopening, immutable history, confidential notes and audit | SLA unconfigured; no invented deadlines; participant-visible replies await approved delivery/consent contract |
-| Subscriptions | Provider order states, plans/product reference, expiry/renewal/acknowledgment facts, grant sources and observed lifecycle, no tokens or amounts | Durable verification-failure/reconciliation/duplicate-attempt history absent in sources; year-one/complimentary labels not inferred from generic promotion |
-| Investigations | Manual existing-report workspace, unverified allegation labeling, assigned investigator, confidential notes, related source and resolution/escalation states | Additional trusted-source adapters for access denials/billing/misconduct are incomplete; no scores or automated punishments |
-| Operational health | Restricted DB/API probe, derived queue-state/retry/dead/uncertain counters, safe process-lifetime Micrometer summaries | Oldest pending age, cross-replica SLOs and durable scheduler/reconciliation failure ledgers unavailable |
-| Security | Inherited JWT/session/MFA/RBAC/RLS/enforcement and existing trust state machines; immutable notes/events/audit; negative/positive/concurrency tests | External/staging review and Phase6 worker gate remain separate |
+| Central operations | Numeric workload/current effective restriction/appeal/escalation inventories, scoped alerts and bounded indexed directories | Fresh and reconciled Maven358 each, SQL614/reconciliation1382 and admin browser12 pass; exact results in final acceptance report; previews explicitly distinct from totals |
+| Booking oversight | Exact participant/reference search, dates/category/status/scheduled/cancellation-code filters, immutable actual timeline, purpose-scoped restriction and related same-domain case/escalation/dispute links | Old unrecorded timestamps/reasons remain unavailable; original booking/messaging state machines preserved |
+| Disputes/moderation/verification | Original reviewer rosters, recent MFA, private evidence service, original target snapshot, scoped CAS coordination and source outcomes | Administrative assignment never grants evidence reviewer authority; allegations remain labelled |
+| Support | Approved versioned policy, real participant replies, staff assignment/notes, genuine information-request pauses, reopening/breaches, optional cancellation taxonomy | Confidential billing/investigation contexts isolated; retention activation remains reviewed/defaultfalse |
+| Billing operations | Durable verified-processing ledger, idempotency, leases, duplicate/failure/reconciliation states, confidential finance case CAS/notes, source provenance | No real payment/refund or inferred paid status/revenue |
+| Investigations | Six purpose-authorized source adapters, source timelines/correlation and duplicate-active-case protection, manual confidential workspace | No invented independent source, opaque fraud score, fingerprinting or automated punishment |
+| Monitoring | Oldest pending work, retry/dead/uncertain counts, sanitized durable scheduler/billing failures, reconciliation queues, overdue cases, scoped DB/API/process metrics; read-only recovery/archive panels | Process-local scope explicit; cross-replica/external SLO metrics UNAVAILABLE |
+| Retention | Existing content retirement, holds, approved erasure; new restricted bounded nonpersonal24month retirement and encrypted verified audit archival | **Audit-source deletion after3years remains BLOCKED**; original append-only guard preserved under explicit owner archival exception. Person-linked/financial data excluded from anonymous retirement |
+| Security | JWT/MFA/session/RBAC/source roster/RLS/consent/account enforcement boundaries; new maintenance identities cannot access business/auth data or execute via admin endpoints | PUBLIC TEMP hardening is a reviewed database-wide deployment compatibility prerequisite; no hosted application |
 
 ## M7.4
 
-| Requirement | Implemented | Partial / unavailable / remaining |
+| Requirement | Current local implementation | Boundary / acceptance evidence |
 | --- | --- | --- |
-| Reporting architecture | Trigger-maintained current creation-cohort daily counters, safe live totals, no interactive source scans/owner worker, source deletion and late state reclassification, bounded dates/cells | No historical state snapshots fabricated; source-to-counter recovery/load exercise incomplete |
-| Executive/growth | Separate executive/growth views, account role, published talent and verification-state cells, UTC presets/custom/previous periods, weekly/monthly entity-cohort grouping | Overall lifetime headline KPIs (role/publication inventory cards now exist), activation funnel and mature retention cohorts incomplete |
-| Marketplace | Booking current-state creation cohorts and talent supply, time-series/distribution bars with table alternatives | Full outcome/cohort funnels, category/region dimensions, response/acceptance timings, repeat-client/talent frequency and supply-demand indicators incomplete |
-| Finance | Separate finance permission, provider order/grant source facts and explicit unavailable monetary metrics; no FX/fee assumptions | Reliable paid/complimentary/settlement amount semantics absent; no invented revenue/churn/ARPPU/MRR/ARR |
-| Engagement | Existing consented source events, distinct qualifying daily pseudonyms, exclusion of workers/refresh/delivery/activation, repeated-event deduplication and consent-deletion propagation, minimum cell 5 | WAU/MAU/returning/retention cohorts and recommendation/opt-out breakdowns need bounded privacy-preserving materialization; never sum DAU into WAU/MAU |
-| Trust/operations | Verification/report/dispute/restriction/appeal/case current-cohort status reporting and source freshness | Processing/resolution-time and SLA compliance metrics require approved targets and durable timestamp contracts |
-| Reports | Explicit read+export permission intersection, recent MFA, bounded suppressed CSV for seven report families, injection defenses, safe filenames, no stored download URLs, immutable actor-scoped export history | Fine-grained individual report templates and richer cohort schemas incomplete |
-| UI and validation | Existing design system, responsive directories/details/analytics/reports, explicit denied/error/empty/unavailable states, confirmation dialogs, tables alongside charts; local regression/artifact review | See validation manifest for actual results; no production capacity/native-device claim |
+| Architecture | Versioned transactional source contributions/sharded projections, bounded dates/rows/bytes, explicit freshness and privacy | No invented historical state; current-state creation cohorts labelled separately from inventory |
+| Executive/growth | Current account/client/talent/effectively verified/published/access inventory, consented activation funnel, registration/cohort/previous-period charts with table alternatives | Verified paid/trial/complimentary counts unavailable absent independent sources; activation coverage is consenting prospective population |
+| Marketplace | Same-request-cohort outcomes/rates, actual response/acceptance times, request dimensions, repeats/frequency/supply-demand | Reliable timestamp source only; incomplete cohorts labelled; booking value never revenue |
+| Subscription/finance | Provenance classifications; canonical prospective renewal/replacement/cancellation/revocation observations, completed-day expirations, gap-preserving owner access trends and D30 observed access cohorts; exact financial formula contracts | Actual paid churn/conversion/financial values remain unavailable without consideration/currency/source relationships. Access retention is explicitly not paid retention |
+| Engagement | Distinct DAU/WAU/MAU, return/frequency and mature D1/D7/D30 registration retention; consent withdrawal/deletion/late/duplicate handling and minimum-cell suppression | Refresh/registration/notification/workers excluded; no subject-level admin behavior reports |
+| Trust/operations timing | Current-revision verification, actual moderation/dispute decisions, versioned support/investigation clocks, separate appeal review cycles, prospective overdue trends and SLA assessment | Old unsupported endpoint times remain unavailable; weighted totals/sample means; actual cycle counts not unique people |
+| Reports | Twelve named schemas, minimized typed JSON/CSV, source+export permission intersection, recent MFA, budgets/formula neutralization/immutable audit | No raw messages, evidence, confidential notes, purchase tokens or unrestricted personal data; downloads cannot be remotely expired |
+| Recovery | Fixed reviewed families, dry-run drift, bounded checkpoint staging/restart/idempotence/atomic publish, source-generation fences, consent/deletion protection, immutable telemetry | Command-driven restricted identity; no admin mutation endpoint/scheduler. Contribution recovery does not recreate unknown raw history; canonical inventory dryrun is scope-only |
+| UI | Existing identity/design reused; executive/operations cards, growth/funnel/retention/subscription tables/charts, unavailable finance, case queues, maintenance observations and responsive keyboard-scroll tables | All12 real browser scenarios pass with Axe/overflow checks and decoded final captures; see final acceptance report |
+| Performance | Final-schema representative mixed benchmark harness with actual restricted API/SQL, writes/exports/recovery and resource/lock/query-plan evidence | Clean10k mixed run136/136API successes and50SQLreads; unexecuted tiers and production SLO certification remain explicit |
 
-## Why unavailable differs from missing
+## Local completion decision
 
-Financial amounts, contractual SLAs, participant-visible support delivery and old unrecorded lifecycle facts must not be invented. Those are source/policy prerequisites. Other entries marked incomplete are implementation work, not owner policy decisions. They must be completed and tested before claiming the full M7.3/M7.4 definition of done.
-
-## Remaining execution plan
-
-1. Review this local checkpoint and its security findings without enabling flags or publishing.
-2. Finish specialized operational alerts/age counters and roster-preserving case/evidence adapters, adding source contracts only with approved privacy/policy semantics.
-3. Finish indexed dimension/correct-cohort projections and privacy-preserving WAU/MAU/retention, with rollback/late event/recovery/reconciliation tests.
-4. Add full drill-down KPIs, funnels, cohort tables and report templates against those APIs; retain unavailable financial metrics until verified currency/amount facts exist.
-5. Expand synthetic dataset diversity, simultaneous API reads/writes, role changes, consent deletion, source-to-counter reconciliation, export load, pool/lock/memory telemetry and recovery. Resolve inherited dependency advisories in a compatible separately reviewed update.
-6. Repeat the full validation and combined local review checkpoint. No routine publication/deployment is implied.
-
-## Phase8 recommendation (plan only)
-
-After Phase7 acceptance: staged performance/capacity and privacy threat review; cross-replica quotas and observability; dependency/container/secret/SCA/DAST review; migration/backfill/recovery rehearsals with approved inventories; failure injection, backup/restore and disaster recovery; actual HTTPS/Supabase MFA and native device tests; provider/worker readiness gates separately reviewed. Set measured SLOs and capacity objectives before any production rollout. No Phase8 code or infrastructure was created here.
+Do not mark full acceptance merely from implementation or historical tests. The final acceptance report records exact final fresh/reconciled Maven, SQL, frontend/browser/mobile checks, dependency findings, benchmark evidence and artifact verification. Audit-source retirement remains a disclosed exception/blocker, never silently closed. Hosted/native/provider/production capacity and legal activation remain Phase8 release gates, not permission to skip mandatory local regression.
