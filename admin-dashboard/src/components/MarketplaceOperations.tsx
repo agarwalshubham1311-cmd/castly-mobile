@@ -17,6 +17,10 @@ import { useResource } from './UserManagement';
 import { TrustReview } from './TrustReview';
 import { CaseSupportConsole } from './CaseSupportConsole';
 import { ConfirmDialog } from './ConfirmDialog';
+import { MaintenanceStatus } from './MaintenanceStatus';
+import { OperationalHealth } from './OperationalHealth';
+import type { OperationalHealthReport } from '@/lib/phase7-final';
+import { BillingIssueOverview, type IssueSummary } from './BillingIssues';
 // A retry after a lost response reuses the same actor-bound key; a different intent gets a new key.
 function useIntentKey() {
   const current = useRef<{ intent: string; key: string } | null>(null);
@@ -707,7 +711,11 @@ export function SupportDetail({
 export function OperationsOverview() {
   const me = useAdmin(),
     allowed = !!me.modules?.operations && !!me.permissions?.includes('operations.read'),
-    result = useResource<Record<string, unknown>>('operations/health', allowed);
+    result = useResource<OperationalHealthReport>('operations/health', allowed);
+  const billing = useResource<{ summary: IssueSummary }>(
+    'operations/billing/issues?limit=1',
+    allowed && !!me.modules?.billing && !!me.permissions?.includes('finance.read'),
+  );
   const summary = useResource<
     { kind: string; status: string; value: number; updated_at: string }[]
   >('operations/summary', allowed);
@@ -892,21 +900,26 @@ export function OperationsOverview() {
       <section className="card">
         <h2>Operational health</h2>
         <Notice allowed={allowed} {...result} />
-        {result.data && (
-          <dl className="ops-data">
-            {Object.entries(result.data).map(([k, v]) => (
-              <div key={k}>
-                <dt>{k.replaceAll('_', ' ')}</dt>
-                <dd>
-                  <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                    {typeof v === 'string' ? v : JSON.stringify(v, null, 2)}
-                  </pre>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        {result.data && <OperationalHealth value={result.data} />}
       </section>
+      <MaintenanceStatus kind="recovery" allowed={allowed} />
+      {allowed && !!me.modules?.billing && !!me.permissions?.includes('finance.read') && (
+        <section className="card ops-prose">
+          <h2>Billing operational observations</h2>
+          {billing.loading && <p role="status">Loading authorized billing counters…</p>}
+          {billing.error && (
+            <p role="alert">
+              {billing.error} <button onClick={billing.retry}>Retry billing observations</button>
+            </p>
+          )}
+          {billing.data && <BillingIssueOverview value={billing.data.summary} />}
+          <p>
+            <Link className="underline" href="/operations/billing/issues">
+              Review authorized reconciliation queue
+            </Link>
+          </p>
+        </section>
+      )}
       <section className="card">
         <h2>Existing trust and account workflows</h2>
         <Link href="/account-queues">Restrictions, approvals and appeals</Link>

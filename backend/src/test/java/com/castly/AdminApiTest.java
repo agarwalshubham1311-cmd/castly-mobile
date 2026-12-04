@@ -33,6 +33,7 @@ import org.springframework.test.web.servlet.*;
       "castly.admin.investigation-sources-enabled=true",
       "castly.admin.report-templates-enabled=true",
       "castly.admin.executive-inventory-enabled=true",
+      "castly.admin.lifecycle-analytics-enabled=true",
       "castly.billing.operations-enabled=true",
       "castly.support.enabled=true",
       "castly.admin.analytics-enabled=true",
@@ -2722,6 +2723,38 @@ class AdminApiTest {
     var after=object(call("GET",route,31,manager,null).andExpect(status().isOk()));assertInventoryMatchesSource(inventoryMetric(after,"effectively_verified_talent"),EFFECTIVE_VERIFIED_SOURCE);assertInventoryMatchesSource(inventoryMetric(after,"active_creator_access"),ACTIVE_ACCESS_SOURCE);
     assertThrows(org.springframework.dao.DataAccessException.class,()->data.as(UUID.fromString("76900000-0000-0000-0000-000000000001"),db->db.sql("select inventory_private.current_count('accounts.total',statement_timestamp())").query(Long.class).single()));
     assertEquals(0,data.as(UUID.fromString(u(31)),db->db.sql("select count(*) from inventory_private.points").query(Integer.class).single()).intValue());
+  }
+
+  long timingPolicy(String session) throws Exception {
+    var current=object(call("GET","/operations/support-policy",31,session,null).andExpect(status().isOk()));var input=new LinkedHashMap<String,Object>();
+    for(String name:List.of("version","first_response_seconds","resolution_seconds","routine_days","investigation_days","evidence_days","analytics_months","export_hours","audit_years"))input.put(name,current.get(name));
+    input.put("reason","Synthetic isolated timing cohort; identical approved target values");return ((Number)object(call("POST","/operations/support-policy",31,session,json.writeValueAsString(input)).andExpect(status().isOk())).get("version")).longValue();
+  }
+  @SuppressWarnings("unchecked") Map<String,Object> timingRow(Map<String,Object> report,String kind,String state,long policy){
+    var timing=(Map<String,Object>)report.get("lifecycle_timing");return ((List<Map<String,Object>>)timing.get("rows")).stream().filter(row->row.get("kind").equals(kind)&&row.get("state").equals(state)&&((Number)row.get("policy_version")).longValue()==policy).findFirst().orElseThrow();
+  }
+  @SuppressWarnings("unchecked") @Test void lifecycleSupportMeansUseRealRepliesAndPausedCompletedClocksWithoutPrivateContent() throws Exception {
+    String manager=login(31),operations=login(36),support=login(33);long policy=timingPolicy(manager);var ids=new ArrayList<String>();
+    for(int n=0;n<5;n++){
+      int actor=n<3?31:36;String session=n<3?manager:operations;
+      String id=object(call("POST","/operations/cases",actor,session,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"category","user","resource_id",u(2),"priority","NORMAL"))).andExpect(status().isOk())).get("id").toString();ids.add(id);
+      int version=1;call("PATCH","/operations/cases/"+id,actor,session,json.writeValueAsString(Map.of("version",version++,"status","ASSIGNED","assigned_to",u(33),"priority","NORMAL"))).andExpect(status().isOk());
+      call("PATCH","/operations/cases/"+id,actor,session,json.writeValueAsString(Map.of("version",version++,"status","IN_PROGRESS","assigned_to",u(33),"priority","NORMAL"))).andExpect(status().isOk());
+      call("POST","/operations/cases/"+id+"/messages",33,support,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"body","Private human support reply must never be in analytics","information_request",n==0))).andExpect(status().isOk());
+      if(n==0){
+        call("PATCH","/operations/cases/"+id,actor,session,json.writeValueAsString(Map.of("version",version++,"status","WAITING_FOR_USER","assigned_to",u(33),"priority","NORMAL"))).andExpect(status().isOk());
+        ownerSupport("POST","/cases/"+id+"/messages",2,json.writeValueAsString(Map.of("request_key",UUID.randomUUID(),"body","Private requested owner information"))).andExpect(status().isOk());
+        call("PATCH","/operations/cases/"+id,actor,session,json.writeValueAsString(Map.of("version",version++,"status","IN_PROGRESS","assigned_to",u(33),"priority","NORMAL"))).andExpect(status().isOk());
+      }
+      for(String state:List.of("RESOLVED","CLOSED"))call("PATCH","/operations/cases/"+id,actor,session,json.writeValueAsString(Map.of("version",version++,"status",state,"assigned_to",u(33),"priority","NORMAL"))).andExpect(status().isOk());
+    }
+    String day=LocalDate.now(ZoneOffset.UTC).toString(),route="/analytics/trust?from="+day+"&until="+day;
+    var report=object(call("GET",route,31,manager,null).andExpect(status().isOk()));var row=timingRow(report,"support","CLOSED",policy);var metrics=(Map<String,Map<String,Object>>)row.get("metrics");
+    assertEquals(5,((Number)metrics.get("resolution_samples").get("value")).intValue());assertEquals("AVAILABLE",metrics.get("mean_resolution_seconds").get("status"));assertEquals("AVAILABLE",metrics.get("mean_first_seconds").get("status"));
+    String actual=metrics.get("mean_resolution_seconds").get("value").toString();
+    owner("do $$declare expected numeric;begin select avg(extract(epoch from(resolved_at-started_at))-paused_seconds) into expected from support_private.case_clock where policy_version="+policy+" and status='CLOSED';if abs(expected-"+actual+"::numeric)>0.000050001 then raise exception 'Mean is not the weighted actual active-resolution source value';end if;if not exists(select 1 from support_private.case_clock where policy_version="+policy+" and paused_seconds>0) then raise exception 'Genuine owner information request did not record a pause';end if;end$$;");
+    String minimized=json.writeValueAsString(report.get("lifecycle_timing"));for(String id:ids)assertFalse(minimized.contains(id));assertFalse(minimized.contains("Private human support"));assertFalse(minimized.contains("Private requested owner"));
+    call("GET",route,34,login(34),null).andExpect(status().isOk());call("GET",route,33,support,null).andExpect(status().isForbidden());call("GET",route,35,login(35),null).andExpect(status().isForbidden());
   }
 
 }

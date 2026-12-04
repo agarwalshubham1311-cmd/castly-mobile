@@ -317,3 +317,13 @@ test('twelve dedicated report proxy contracts allow reads and exact audited expo
   ])
     assert.equal(allowedBackend('GET', path), false);
 });
+
+test('maintenance status paths stay read-only and cannot expose execution or private records', () => {
+  for (const path of ['operations/recovery-status', 'operations/archive-status']) {
+    assert.equal(allowedBackend('GET', path), true);
+    for (const method of ['POST', 'PATCH', 'DELETE'])
+      assert.equal(allowedBackend(method, path), false);
+    assert.equal(allowedBackend('GET', path + '/execute'), false);
+    assert.equal(allowedBackend('GET', path + '/00000000-0000-0000-0000-000000000001'), false);
+  }
+});

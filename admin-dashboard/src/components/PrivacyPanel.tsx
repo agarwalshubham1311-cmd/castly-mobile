@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { api } from '@/lib/client';
 import { useAdmin } from './AdminShell';
 import { useResource } from './UserManagement';
+import { MaintenanceStatus } from './MaintenanceStatus';
 import { ConfirmDialog } from './ConfirmDialog';
 type Policy = {
   version: number;
@@ -93,6 +94,7 @@ export function PrivacyPanel() {
         <p role="alert">Permission required or module disabled.</p>
       ) : (
         <>
+          <MaintenanceStatus kind="archive" allowed={allowed} />
           <section className="card">
             <h2>Case privacy review</h2>
             <form

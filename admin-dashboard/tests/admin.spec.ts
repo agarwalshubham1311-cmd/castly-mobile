@@ -1135,3 +1135,179 @@ test('effective executive inventory distinguishes reviewed talent, access and un
   await expect(access.locator('strong')).toHaveText('—');
   await context.close();
 });
+
+async function captureFinalResponsive(page: Page, label: string) {
+  const dir =
+    process.env.CASTLY_ADMIN_SCREENSHOT_DIR ??
+    path.join(process.cwd(), '../artifacts/phase7/m73-m74/screenshots');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [width, height] of [
+    [360, 800],
+    [390, 844],
+    [430, 932],
+    [1440, 1000],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      .toBe(true);
+    expect(
+      (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations,
+    ).toEqual([]);
+    await page.screenshot({ path: path.join(dir, `${label}-${width}.png`), fullPage: true });
+  }
+}
+
+test('final lifecycle analytics preserve real contracts, privacy and financial unavailability', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120000);
+  await signin(page, 'final-analytics@example.test');
+  await expect(page.getByRole('heading', { name: 'Administrator overview' })).toBeVisible();
+  const today = new Date().toISOString().slice(0, 10);
+  const period = `from=${today}&until=${today}`;
+  const trustResponse = await page.request.get(`/api/backend/analytics/trust?${period}`);
+  expect(trustResponse.status()).toBe(200);
+  const trust = await trustResponse.json();
+  expect(trust.lifecycle_timing).toMatchObject({
+    status: 'AVAILABLE_WITH_SOURCE_LIMITATIONS',
+    period: { from: today, until: today },
+  });
+  expect(Array.isArray(trust.lifecycle_timing.rows)).toBe(true);
+  expect(trust.lifecycle_timing.overdue_appeals).toMatchObject({ status: 'PROSPECTIVE_COVERAGE' });
+  expect(trust.lifecycle_timing.overdue_appeals.coverage_started_at).toEqual(expect.any(String));
+  for (const point of trust.lifecycle_timing.overdue_appeals.rows) {
+    if (point.metric.status === 'UNAVAILABLE' || point.metric.status === 'SUPPRESSED')
+      expect(point.metric.value).toBeNull();
+  }
+  expect(trust.lifecycle_timing.rows.length).toBeGreaterThan(0);
+  for (const row of trust.lifecycle_timing.rows) {
+    expect([
+      'verification',
+      'moderation',
+      'dispute',
+      'support',
+      'investigation',
+      'appeal',
+    ]).toContain(row.kind);
+    expect(row).not.toHaveProperty('subject_id');
+    expect(row).not.toHaveProperty('source_id');
+    for (const metric of Object.values(row.metrics) as { status: string; value: unknown }[]) {
+      if (metric.status === 'SUPPRESSED' || metric.status === 'UNAVAILABLE')
+        expect(metric.value).toBeNull();
+    }
+  }
+  const financeResponse = await page.request.get(`/api/backend/analytics/finance?${period}`);
+  expect(financeResponse.status()).toBe(200);
+  const finance = await financeResponse.json();
+  expect(finance.subscription_lifecycle).toMatchObject({
+    definition_version: 'subscription.lifecycle.v1',
+    status: 'AVAILABLE',
+  });
+  for (const name of [
+    'paid_churn',
+    'paid_retention',
+    'free_to_paid_conversion',
+    'verified_paid_subscribers',
+  ])
+    expect(finance.subscription_lifecycle.metrics[name]).toMatchObject({
+      status: 'UNAVAILABLE',
+      value: null,
+    });
+  for (const row of finance.subscription_lifecycle.cohorts) {
+    expect(row).not.toHaveProperty('user_id');
+    expect(row).not.toHaveProperty('token_hash');
+    if (row.availability === 'SUPPRESSED') {
+      expect(row.grants).toBeNull();
+      expect(row.owners).toBeNull();
+    }
+  }
+  await page.goto('/analytics/trust');
+  await expect(
+    page.getByRole('heading', { name: 'Recorded operational timing', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { name: 'Recorded overdue appeal trends', exact: true }),
+  ).toBeVisible();
+  await captureFinalResponsive(page, 'final-trust-timing');
+  await page.goto('/analytics/finance');
+  await expect(
+    page.getByRole('heading', { name: 'Subscription lifecycle cohorts', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
+  await captureFinalResponsive(page, 'final-subscription-lifecycle');
+  const context = await browser.newContext();
+  const analyst = await context.newPage();
+  await signin(analyst, 'analyst@example.test');
+  await expect(analyst.getByRole('heading', { name: 'Administrator overview' })).toBeVisible();
+  expect((await analyst.request.get(`/api/backend/analytics/finance?${period}`)).status()).toBe(
+    403,
+  );
+  const denied = await analyst.request.get(
+    `/api/backend/report-templates/subscription-performance?${period}`,
+  );
+  expect(denied.status()).toBe(403);
+  await context.close();
+});
+
+test('maintenance status remains read-only, permission-scoped and disabled by default', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120000);
+  await signin(page, 'maintenance-review@example.test');
+  await expect(page.getByRole('heading', { name: 'Administrator overview' })).toBeVisible();
+  const recoveryResponse = await page.request.get('/api/backend/operations/recovery-status');
+  expect(recoveryResponse.status()).toBe(200);
+  const recovery = await recoveryResponse.json();
+  expect(Array.isArray(recovery.definitions)).toBe(true);
+  expect(Array.isArray(recovery.runs)).toBe(true);
+  expect(recovery.scope).toEqual(expect.any(String));
+  const archiveResponse = await page.request.get('/api/backend/operations/archive-status');
+  expect(archiveResponse.status()).toBe(200);
+  const archive = await archiveResponse.json();
+  expect(archive).toMatchObject({
+    definition_version: 'retention.archive.v1',
+    status: 'DISABLED',
+    worker_enabled: false,
+    policy_approved: false,
+  });
+  expect(archive.audit_archive.source_retirement_status).not.toBe('ENABLED');
+  expect(archive.anonymous_retirement).toMatchObject({
+    linked_personal_analytics_excluded: true,
+    financial_business_records_excluded: true,
+  });
+  for (const path of ['recovery-status', 'archive-status']) {
+    expect(
+      (await page.request.post(`/api/backend/operations/${path}`, { data: {} })).status(),
+    ).toBe(404);
+    expect((await page.request.get(`/api/backend/operations/${path}/execute`)).status()).toBe(404);
+  }
+  await page.goto('/operations');
+  await expect(
+    page.getByRole('heading', { name: 'Projection recovery status', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Versioned definitions', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
+  await captureFinalResponsive(page, 'final-operations-recovery');
+  await page.goto('/operations/privacy');
+  await expect(
+    page.getByRole('heading', { name: 'Archive and retention status', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Immutable audit preservation', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
+  await captureFinalResponsive(page, 'final-privacy-archive');
+  const context = await browser.newContext();
+  const analyst = await context.newPage();
+  await signin(analyst, 'analyst@example.test');
+  await expect(analyst.getByRole('heading', { name: 'Administrator overview' })).toBeVisible();
+  expect((await analyst.request.get('/api/backend/operations/archive-status')).status()).toBe(403);
+  expect((await analyst.request.get('/api/backend/operations/recovery-status')).status()).toBe(403);
+  await context.close();
+});

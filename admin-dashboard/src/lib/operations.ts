@@ -1,3 +1,4 @@
+import type { LifecycleTimingReport, SubscriptionLifecycleReport } from './phase7-final';
 export const cancellationCodes = [
   'SCHEDULE_CONFLICT',
   'CLIENT_REQUEST',
@@ -166,6 +167,8 @@ export interface RegistrationCohortReport {
   }[];
 }
 export interface AnalyticsReport {
+  lifecycle_timing?: LifecycleTimingReport;
+  subscription_lifecycle?: SubscriptionLifecycleReport;
   executive_inventory?: ExecutiveInventoryReport;
   previous_period?: { from: string; until: string };
   supply_demand?: SupplyDemand;

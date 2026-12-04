@@ -18,6 +18,8 @@ public class AnalyticsService {
   @org.springframework.beans.factory.annotation.Autowired private EngagementWindows engagement;
   @org.springframework.beans.factory.annotation.Autowired private RegistrationRetention retention;
   @org.springframework.beans.factory.annotation.Autowired private ExecutiveInventory executive;
+  @org.springframework.beans.factory.annotation.Autowired private LifecycleAnalytics lifecycle;
+  @org.springframework.beans.factory.annotation.Autowired private SubscriptionLifecycleAnalytics subscriptions;
   @org.springframework.beans.factory.annotation.Autowired private com.fasterxml.jackson.databind.ObjectMapper mapper;
   private Map<String,Object> bounded(Map<String,Object> result){try{if(mapper.writeValueAsBytes(result).length>240000)throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"Report exceeds the safe response budget; choose a shorter period");return result;}catch(com.fasterxml.jackson.core.JsonProcessingException error){throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Report serialization unavailable");}}
   public record Period(LocalDate from,LocalDate until) {
@@ -40,7 +42,8 @@ public class AnalyticsService {
     if((report.equals("executive")||report.equals("growth"))&&executive.enabled()){result.put("executive_inventory",executive.report(db));result.put("previous_period",period.previous());result.put("registration_retention",retention.report(db,period));result.put("previous_registration_retention",retention.report(db,period.previous()));}
     if(report.equals("marketplace")){result.put("request_cohort",marketplace.report(db,period));result.put("previous_request_cohort",marketplace.report(db,period.previous()));result.put("supply_demand",supply.report(db,period));result.put("previous_supply_demand",supply.report(db,period.previous()));}
     if(report.equals("engagement")){result.put("engagement_windows",engagement.report(db,period));result.put("registration_retention",retention.report(db,period));}
-    if(report.equals("finance"))result.put("financial_contract",VerifiedFinancialCalculations.availabilityContract());
+    if((report.equals("trust")||report.equals("operations"))&&lifecycle.enabled())result.put("lifecycle_timing",lifecycle.report(db,period,LifecycleAnalytics.KINDS,""));
+    if(report.equals("finance")){result.put("financial_contract",VerifiedFinancialCalculations.availabilityContract());if(subscriptions.enabled())result.put("subscription_lifecycle",subscriptions.report(db,period));}
     return bounded(result);
   }
   public static List<Map<String,Object>> group(List<Map<String,Object>> cells,boolean monthly){

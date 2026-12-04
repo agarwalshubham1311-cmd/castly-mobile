@@ -15,6 +15,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { ReportTemplateCatalog } from './ReportTemplates';
 import { RegistrationGrowth } from './RegistrationGrowth';
 import { ActivationFunnel } from './ActivationFunnel';
+import { LifecycleTiming, SubscriptionLifecycle } from './Phase7AnalyticsPanels';
 function MetricTable({ cells, label }: { cells: MetricCell[]; label: string }) {
   return (
     <div className="table-scroll" role="region" aria-label={label} tabIndex={0}>
@@ -443,6 +444,18 @@ export function AnalyticsDashboard({
                 <h2>Previous period</h2>
                 <MetricTable cells={result.data.previous_cells} label="Previous period" />
               </section>
+              {result.data.lifecycle_timing && (
+                <LifecycleTiming
+                  key={applied.from + '/' + applied.until}
+                  report={result.data.lifecycle_timing}
+                />
+              )}
+              {result.data.subscription_lifecycle && (
+                <SubscriptionLifecycle
+                  key={applied.from + '/' + applied.until}
+                  report={result.data.subscription_lifecycle}
+                />
+              )}
               {result.data.financial_contract && (
                 <section className="card ops-prose">
                   <h2>Verified financial calculation contract</h2>

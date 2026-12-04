@@ -18,6 +18,8 @@ const groups = {
   reports: 'dedicated report templates',
   booking: 'booking oversight cancellation',
   executive: 'effective executive inventory',
+  'final-analytics': 'final lifecycle analytics preserve',
+  maintenance: 'maintenance status remains',
 };
 const group = process.env.CASTLY_ADMIN_TEST_GROUP;
 if (!group) {
@@ -113,6 +115,8 @@ const fixture = http.createServer(async (req, res) => {
       'report-review@example.test',
       'booking-review@example.test',
       'executive-review@example.test',
+      'final-analytics@example.test',
+      'maintenance-review@example.test',
     ].includes(body.email)
       ? uid(39)
       : body.email === 'support-owner@example.test'
@@ -362,6 +366,10 @@ try {
         CASTLY_ADMIN_OPERATIONS_ENABLED: 'true',
         CASTLY_ADMIN_INVESTIGATION_SOURCES_ENABLED: 'true',
         CASTLY_ADMIN_EXECUTIVE_INVENTORY_ENABLED: 'true',
+        CASTLY_ADMIN_LIFECYCLE_ANALYTICS_ENABLED: 'true',
+        CASTLY_ADMIN_SUBSCRIPTION_ANALYTICS_ENABLED: 'true',
+        CASTLY_ARCHIVE_WORKER_ENABLED: 'false',
+        CASTLY_ARCHIVE_POLICY_APPROVED: 'false',
         CASTLY_ADMIN_REPORT_TEMPLATES_ENABLED: 'true',
         CASTLY_SUPPORT_ENABLED: 'true',
         CASTLY_BILLING_OPERATIONS_ENABLED: 'true',
