@@ -1,0 +1,6 @@
+{
+  "api_bypassrls": false,
+  "projection_worker_login": false,
+  "projection_worker_bypassrls": false,
+  "castly_api_auth_schema_usage": false
+}

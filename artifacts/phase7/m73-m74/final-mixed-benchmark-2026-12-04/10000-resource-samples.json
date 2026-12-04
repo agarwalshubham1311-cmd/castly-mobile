@@ -1,0 +1,42 @@
+[
+  {
+    "at": "2026-12-04T10:46:42.980Z",
+    "pg": {
+      "business_active": 2,
+      "all_lock_waiters": 0,
+      "business_connections": 8,
+      "business_waiting_locks": 0
+    },
+    "docker": {
+      "BlockIO": "46.5MB / 564MB",
+      "CPUPerc": "197.92%",
+      "Container": "castly-m734-benchmark-db",
+      "ID": "ff87b4f62097",
+      "MemPerc": "0.69%",
+      "MemUsage": "234.6MiB / 33.29GiB",
+      "Name": "castly-m734-benchmark-db",
+      "NetIO": "866kB / 1.13MB",
+      "PIDs": "14"
+    }
+  },
+  {
+    "at": "2026-12-04T10:46:45.098Z",
+    "pg": {
+      "business_active": 4,
+      "all_lock_waiters": 0,
+      "business_connections": 8,
+      "business_waiting_locks": 0
+    },
+    "docker": {
+      "BlockIO": "46.5MB / 565MB",
+      "CPUPerc": "195.48%",
+      "Container": "castly-m734-benchmark-db",
+      "ID": "ff87b4f62097",
+      "MemPerc": "0.72%",
+      "MemUsage": "245.9MiB / 33.29GiB",
+      "Name": "castly-m734-benchmark-db",
+      "NetIO": "1.11MB / 1.57MB",
+      "PIDs": "14"
+    }
+  }
+]

@@ -1,0 +1,5 @@
+{
+  "status": "FAILED_OR_INCOMPLETE",
+  "message": "ERROR:  unrecognized configuration parameter \"request.admin.request_id\"\nCONTEXT:  SQL statement \"insert into admin_private.audit(actor_id,action,target_id,request_id,reason,outcome,ip_fingerprint,agent_family)\n values(private.request_user_id(),case when tg_table_name='case_notes' then 'support.note.appended' else 'support.case.changed' end,new.id,current_setting('request.admin.request_id')::uuid,current_setting('request.admin.reason'),'success',current_setting('request.admin.ip'),current_setting('request.admin.agent'))\"\nPL/pgSQL function private.support_case_changed() line 3 at SQL statement\n",
+  "recorded_at": "2026-12-04T10:44:12.310Z"
+}

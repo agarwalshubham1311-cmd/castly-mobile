@@ -1,0 +1,266 @@
+{
+  "accounts_tier": 10000,
+  "resource_limits": {
+    "memory_bytes": 0,
+    "nano_cpus": 0,
+    "memory_scope": "No explicit container ceiling; host-managed",
+    "cpu_scope": "No explicit container CPU ceiling; host-managed",
+    "host_logical_cpus": 5,
+    "host_memory_bytes": 35743723520
+  },
+  "resources": {
+    "samples": 2,
+    "max_observed_container_cpu_percent": 197.92,
+    "max_observed_container_memory_bytes": 257844838.4,
+    "scope": "Finite Docker snapshots during this local run; Docker CPU percentage can exceed100 across CPU cores. No host saturation or production capacity inference."
+  },
+  "recorded_at": "2026-12-04T10:46:51.366Z",
+  "jar_sha256": "6333280969e7e611206226ca0fd9a64091afd58aa5e2c2f1a6304594a02409ec",
+  "mixed_workload_wall_ms": 3801.245093999998,
+  "api": [
+    {
+      "name": "export_api_0",
+      "samples": 3,
+      "p50_ms": 258.10304400000314,
+      "p95_ms": 732.4121149999992,
+      "sample_max_ms": 732.4121149999992,
+      "note": "Observed local samples only; no production tail-SLO/capacity inference.",
+      "statuses": {
+        "200": 3
+      }
+    },
+    {
+      "name": "export_api_1",
+      "samples": 3,
+      "p50_ms": 265.5772569999972,
+      "p95_ms": 706.7692349999998,
+      "sample_max_ms": 706.7692349999998,
+      "note": "Observed local samples only; no production tail-SLO/capacity inference.",
+      "statuses": {
+        "200": 3
+      }
+    },
+    {
+      "name": "support_write_api_0",
+      "samples": 5,
+      "p50_ms": 189.7251830000023,
+      "p95_ms": 737.7642479999995,
+      "sample_max_ms": 737.7642479999995,
+      "note": "Observed local samples only; no production tail-SLO/capacity inference.",
+      "statuses": {
+        "200": 5
+      }
+    },
+    {
+      "name": "support_write_api_1",
+      "samples": 5,
+      "p50_ms": 272.6700999999957,
+      "p95_ms": 805.1774289999958,
+      "sample_max_ms": 805.1774289999958,
+      "note": "Observed local samples only; no production tail-SLO/capacity inference.",
+      "statuses": {
+        "200": 5
+      }
+    },
+    {
+      "name": "booking_write_api_1",
+      "samples": 10,
+      "p50_ms": 123.20150299999659,
+      "p95_ms": 512.7425040000016,
+      "sample_max_ms": 512.7425040000016,
+      "note": "Observed local samples only; no production tail-SLO/capacity inference.",
+      "statuses": {
+        "201": 10
+      }
+    },
+    {
+      "name": "booking_write_api_0",
+      "samples": 10,
+      "p50_ms": 129.1030499999979,
+      "p95_ms": 565.7091110000038,
+      "sample_max_ms": 565.7091110000038,
+      "note": "Observed local samples only; no production tail-SLO/capacity inference.",
+      "statuses": {
+        "201": 10
+      }
+    },
+    {
+      "name": "analytics_api_1",
+      "samples": 10,
+      "p50_ms": 156.50718300000153,
+      "p95_ms": 361.9873970000044,
+      "sample_max_ms": 361.9873970000044,
+      "note": "Observed local samples only; no production tail-SLO/capacity inference.",
+      "statuses": {
+        "200": 10
+      }
+    },
+    {
+      "name": "analytics_api_0",
+      "samples": 10,
+      "p50_ms": 238.44352300000173,
+      "p95_ms": 673.7643949999983,
+      "sample_max_ms": 673.7643949999983,
+      "note": "Observed local samples only; no production tail-SLO/capacity inference.",
+      "statuses": {
+        "200": 10
+      }
+    },
+    {
+      "name": "directory_api_0",
+      "samples": 20,
+      "p50_ms": 142.29581500000495,
+      "p95_ms": 328.45940300000075,
+      "sample_max_ms": 585.2855559999953,
+      "note": "Observed local samples only; no production tail-SLO/capacity inference.",
+      "statuses": {
+        "200": 20
+      }
+    },
+    {
+      "name": "directory_api_3",
+      "samples": 20,
+      "p50_ms": 144.95453599999746,
+      "p95_ms": 350.6949050000039,
+      "sample_max_ms": 591.4859189999988,
+      "note": "Observed local samples only; no production tail-SLO/capacity inference.",
+      "statuses": {
+        "200": 20
+      }
+    },
+    {
+      "name": "directory_api_2",
+      "samples": 20,
+      "p50_ms": 153.30417000000307,
+      "p95_ms": 362.4433149999968,
+      "sample_max_ms": 581.2585929999987,
+      "note": "Observed local samples only; no production tail-SLO/capacity inference.",
+      "statuses": {
+        "200": 20
+      }
+    },
+    {
+      "name": "directory_api_1",
+      "samples": 20,
+      "p50_ms": 151.73969700000453,
+      "p95_ms": 309.86341099999845,
+      "sample_max_ms": 586.3204780000015,
+      "note": "Observed local samples only; no production tail-SLO/capacity inference.",
+      "statuses": {
+        "200": 20
+      }
+    }
+  ],
+  "sql": [
+    {
+      "name": "directory_rls_sql",
+      "samples": 25,
+      "p50_ms": 6.18,
+      "p95_ms": 22.027,
+      "sample_max_ms": 29.714,
+      "note": "Observed local samples only; no production tail-SLO/capacity inference.",
+      "scope": "Persistent local PostgreSQL session with castly_api effective role and RLS; trusted SQL claim fixture, not JWT/API latency."
+    },
+    {
+      "name": "dashboard_rls_sql",
+      "samples": 25,
+      "p50_ms": 13.734,
+      "p95_ms": 50.657,
+      "sample_max_ms": 58.939,
+      "note": "Observed local samples only; no production tail-SLO/capacity inference.",
+      "scope": "Persistent local PostgreSQL session with castly_api effective role and RLS; trusted SQL claim fixture, not JWT/API latency."
+    }
+  ],
+  "functional_failures": [],
+  "database_bytes": 106591923,
+  "connection_pool": {
+    "configured_max": 8,
+    "maximum_observed_business_connections": 8,
+    "maximum_observed_active": 4,
+    "maximum_observed_lock_waiters": 0,
+    "scope": "Database-side business connection/activity samples; not direct Hikari pending-thread observations."
+  },
+  "maintenance": {
+    "recovery": {
+      "during_concurrent_writes": {
+        "family": "operations",
+        "bucket": {
+          "kind": "booking",
+          "day": "2026-12-04"
+        },
+        "dry_run": true,
+        "wall_ms": 583.7079269999958,
+        "commands": {
+          "samples": 2,
+          "p50_ms": 263.5801150000043,
+          "p95_ms": 320.0229149999941,
+          "sample_max_ms": 320.0229149999941,
+          "note": "Observed local samples only; no production tail-SLO/capacity inference."
+        },
+        "result": {
+          "state": "STALE",
+          "batches": 0,
+          "error_code": "SOURCE_CHANGED",
+          "differences": 0,
+          "repaired_cells": 0
+        },
+        "scope": "Reviewed command protocol under effective castly_projection_worker; each command is a separate READ COMMITTED transaction. No direct target mutation or fabricated drift."
+      },
+      "quiet_checkpointed_dry_run": {
+        "family": "totals",
+        "bucket": {
+          "kind": "account"
+        },
+        "dry_run": true,
+        "wall_ms": 1989.0500610000017,
+        "commands": {
+          "samples": 23,
+          "p50_ms": 83.26508500000637,
+          "p95_ms": 107.5743730000031,
+          "sample_max_ms": 129.93841599999723,
+          "note": "Observed local samples only; no production tail-SLO/capacity inference."
+        },
+        "result": {
+          "state": "COMPLETED",
+          "batches": 21,
+          "error_code": null,
+          "differences": 0,
+          "repaired_cells": 0
+        },
+        "scope": "Reviewed command protocol under effective castly_projection_worker; each command is a separate READ COMMITTED transaction. No direct target mutation or fabricated drift."
+      },
+      "quiet_idempotent_rebuild": {
+        "family": "totals",
+        "bucket": {
+          "kind": "account"
+        },
+        "dry_run": false,
+        "wall_ms": 2048.850722000003,
+        "commands": {
+          "samples": 23,
+          "p50_ms": 86.47538699999859,
+          "p95_ms": 114.98047999999835,
+          "sample_max_ms": 117.6555789999984,
+          "note": "Observed local samples only; no production tail-SLO/capacity inference."
+        },
+        "result": {
+          "state": "COMPLETED",
+          "batches": 21,
+          "error_code": null,
+          "differences": 0,
+          "repaired_cells": 0
+        },
+        "scope": "Reviewed command protocol under effective castly_projection_worker; each command is a separate READ COMMITTED transaction. No direct target mutation or fabricated drift."
+      },
+      "limitations": "Representative booking-day and account-total contribution scopes only; no intentional corruption injected; SOURCE_CHANGED during writes is an expected safe refusal, not successful repair. Not a complete historical raw-event recreation benchmark."
+    },
+    "retention": "UNEXECUTED: production retention/archival remains disabled; no fabricated retirement throughput"
+  },
+  "limitations": [
+    "Single local replica and short finite samples, not production capacity or p99 certification",
+    "Fixture seed uses trusted owner only for synthetic source construction; measured APIs verify local JWTs and use restricted castly_api RLS",
+    "API workload excludes paid providers, real sends, native devices and hosted services",
+    "Resource sampling uses Docker/pg_stat_activity and can perturb the small local workload"
+  ],
+  "schema_unchanged": true
+}
