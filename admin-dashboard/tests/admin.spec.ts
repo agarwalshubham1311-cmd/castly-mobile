@@ -909,7 +909,7 @@ test('dedicated report templates preserve source contracts, accessible layouts a
     await page.getByText('Column definitions', { exact: true }).click();
     for (const column of definition.columns) {
       await expect(
-        page.locator('dt').filter({ hasText: column.key.replaceAll('_', ' ') }),
+        page.locator('dt').filter({ hasText: new RegExp(`^${column.key.replaceAll('_', ' ')}$`) }),
       ).toHaveCount(1);
     }
     for (const [width, height] of [
