@@ -1,0 +1,84 @@
+begin;
+revoke usage on schema auth from castly_api;
+create schema timing_test;
+create function timing_test.ok(v boolean,label text) returns void language plpgsql security invoker as $$begin if v is distinct from true then raise exception 'FAIL %',label;end if;raise notice 'PASS %',label;end$$;
+create function timing_test.denied(statement text,label text) returns void language plpgsql security invoker as $$begin begin execute statement;exception when insufficient_privilege then raise notice 'PASS %',label;return;end;raise exception 'FAIL % unexpectedly permitted',label;end$$;
+grant usage on schema timing_test to castly_api;
+grant execute on all functions in schema timing_test to castly_api;
+insert into auth.users(id) values('77700000-0000-0000-0000-000000000001'),('77700000-0000-0000-0000-000000000002');
+set local castly.admin_bootstrap_reviewed='M7.1-owner-approved';
+insert into admin_private.principals(user_id,roles,state) values('77700000-0000-0000-0000-000000000001',array['ANALYST'],'active');
+-- Synthetic verified timing facts test aggregation/authorization independently of source API fixtures.
+insert into lifecycle_private.facts(kind,source_id,day,state,policy_version,first_seconds,resolution_seconds,first_met,resolution_met,unknown_history)
+ select 'support',('77700000-0000-0000-0000-'||lpad((100+i)::text,12,'0'))::uuid,'2020-02-02','RESOLVED',1,i,100+i,i<=6,i<=6,false from generate_series(1,12)i;
+select timing_test.ok((select sum(records)=12 and sum(first_n)=12 and sum(first_sum)=78 and sum(resolution_n)=12 and sum(resolution_sum)=1278 and sum(first_assessed)=12 and sum(first_met)=6 from lifecycle_private.cells where day='2020-02-02' and kind='support'),'timing aggregates retain exact weighted totals and assessed outcomes across shards');
+savepoint timing_retry;
+update lifecycle_private.facts set first_seconds=99,first_met=false where source_id='77700000-0000-0000-0000-000000000101';
+rollback to timing_retry;
+select timing_test.ok((select sum(first_sum)=78 and sum(first_met)=6 from lifecycle_private.cells where day='2020-02-02' and kind='support'),'rollback restores timing values and compliance counters atomically');
+insert into lifecycle_private.facts(kind,source_id,day,state,policy_version,first_met,resolution_met,unknown_history) select 'support',('77700000-0000-0000-0000-'||lpad((200+i)::text,12,'0'))::uuid,'2020-02-03','IN_PROGRESS',1,false,false,false from generate_series(1,5)i;
+select timing_test.ok((select sum(first_n)=0 and sum(resolution_n)=0 and sum(first_assessed)=5 and sum(first_met)=0 from lifecycle_private.cells where day='2020-02-03' and kind='support'),'recorded breaches are assessed without inventing reply or resolution timestamps');
+-- Retained synthetic source facts, not invented production history. Source triggers must project the actual pairs.
+insert into auth.users(id) select ('77700000-0000-0000-0000-'||lpad((300+i)::text,12,'0'))::uuid from generate_series(1,5)i;
+insert into public.verification_requests(id,user_id,status,statement,consent_version,submitted_at) select ('77700000-0000-0000-0000-'||lpad((400+i)::text,12,'0'))::uuid,('77700000-0000-0000-0000-'||lpad((300+i)::text,12,'0'))::uuid,'REJECTED','Synthetic source revision timing statement','verification-v1','2020-03-01'::timestamptz from generate_series(1,5)i;
+insert into public.verification_decisions(request_id,revision,reviewer_id,decision,reason,created_at) select id,1,'77700000-0000-0000-0000-000000000001','REJECTED','Synthetic source decision','2020-03-01 00:01:00+00'::timestamptz from public.verification_requests where id::text like '77700000-0000-0000-0000-00000000040%';
+select timing_test.ok((select sum(resolution_n)=5 and sum(resolution_sum)=300 from lifecycle_private.cells where kind='verification' and day='2020-03-01'),'verification duration uses actual current revision decision pairs');
+do $$declare r record;begin for r in select id,user_id from public.verification_requests where id::text like '77700000-0000-0000-0000-00000000040%' loop perform set_config('request.jwt.claim.sub',r.user_id::text,true);update public.verification_requests set status='PENDING',revision=2,submitted_at='2020-03-02',expires_at=null where id=r.id;end loop;end$$;
+select timing_test.ok((select coalesce(sum(records),0)=0 from lifecycle_private.cells where kind='verification' and day='2020-03-01') and (select sum(records)=5 and sum(resolution_n)=0 from lifecycle_private.cells where kind='verification' and day='2020-03-02'),'resubmission moves current cohort and never reuses prior revision decisions');
+select timing_test.ok((select bool_and(created_at='2020-03-02'::timestamptz) from admin_private.ops_records where kind='verification' and id::text like '77700000-0000-0000-0000-00000000040%'),'current-state verification read model follows actual current revision submission');
+insert into public.talent_profiles(id,display_name,category_id,city,day_rate,bio,published) values('77700000-0000-0000-0000-000000000002','Synthetic timing talent','actors','Pune',1000,'Synthetic timing source',true);
+insert into public.safety_reports(id,reporter_id,subject_id,target_kind,target_id,category,description,status,created_at,incident_hash) select ('77700000-0000-0000-0000-'||lpad((500+i)::text,12,'0'))::uuid,'77700000-0000-0000-0000-000000000001','77700000-0000-0000-0000-000000000002','user','77700000-0000-0000-0000-000000000002','other','Synthetic allegation source timing '||i,'RESOLVED','2020-04-01',decode(lpad(i::text,64,'0'),'hex') from generate_series(1,5)i;
+insert into public.moderation_actions(report_id,subject_id,reviewer_id,decision,reason,created_at) select id,subject_id,reporter_id,'dismissed','Synthetic actual decision','2020-04-01 00:02:00+00' from public.safety_reports where id::text like '77700000-0000-0000-0000-00000000050%';
+select timing_test.ok((select sum(records)=5 and sum(resolution_n)=5 and sum(resolution_sum)=600 from lifecycle_private.cells where kind='moderation' and day='2020-04-01'),'moderation resolution uses actual recorded action timestamp');
+insert into public.bookings(id,client_id,talent_id,project_type,location,requirements,proposed_date,indicative_budget) select ('77700000-0000-0000-0000-'||lpad((600+i)::text,12,'0'))::uuid,'77700000-0000-0000-0000-000000000001','77700000-0000-0000-0000-000000000002','Editorial','Pune','Synthetic timing booking',current_date+2,1000 from generate_series(1,5)i;
+insert into public.booking_disputes(id,booking_id,owner_id,counterparty_id,statement,consent_version,status,created_at,resolved_at) select ('77700000-0000-0000-0000-'||lpad((700+row_number() over(order by id))::text,12,'0'))::uuid,id,client_id,talent_id,'Synthetic private dispute timing statement','dispute-text-v1','FINAL_RESOLVED','2020-05-01','2020-05-01 00:01:00+00' from public.bookings where id::text like '77700000-0000-0000-0000-00000000060%';
+insert into public.dispute_decisions(dispute_id,reviewer_id,status,resolution,created_at) select id,owner_id,'FINAL_RESOLVED','Synthetic actual final decision','2020-05-01 00:03:00+00' from public.booking_disputes where id::text like '77700000-0000-0000-0000-00000000070%';
+select timing_test.ok((select sum(first_n)=5 and sum(first_sum)=300 and sum(resolution_n)=5 and sum(resolution_sum)=900 from lifecycle_private.cells where kind='dispute' and day='2020-05-01'),'dispute actual first and final decisions remain distinct durations');
+-- Prospective appeal observations preserve an old completed review when independent reopening starts a new cycle.
+insert into enforcement_private.decisions(id,user_id,actor_id,state,denied,reason_code,explanation,evidence_ref) values('77700000-0000-0000-0000-000000000801','77700000-0000-0000-0000-000000000002','77700000-0000-0000-0000-000000000001','RESTRICTED','{discovery}','ACCOUNT_COMPROMISE','Synthetic reviewed restriction','local:timing');
+insert into enforcement_private.appeals(id,user_id,decision_id,statement,evidence_ref,submitted_at,due_at) values('77700000-0000-0000-0000-000000000802','77700000-0000-0000-0000-000000000002','77700000-0000-0000-0000-000000000801','Synthetic appeal review statement','local:timing',clock_timestamp()-interval '8 days',clock_timestamp()-interval '1 day');
+select timing_test.ok((select count(*)=1 and bool_and(active) and bool_and(ended_at is null) from lifecycle_private.appeal_cycles where appeal_id='77700000-0000-0000-0000-000000000802'),'pending appeal has no invented resolution endpoint');
+savepoint appeal_outcome;
+update enforcement_private.appeals set status='UPHELD' where id='77700000-0000-0000-0000-000000000802';
+select timing_test.ok((select bool_and(not active and ended_at is not null and not unknown_history) from lifecycle_private.appeal_cycles where appeal_id='77700000-0000-0000-0000-000000000802'),'actual terminal appeal transition records its observed endpoint');
+rollback to appeal_outcome;
+select timing_test.ok((select bool_and(active and ended_at is null) from lifecycle_private.appeal_cycles where appeal_id='77700000-0000-0000-0000-000000000802'),'appeal outcome rollback restores open timing and overdue edges atomically');
+update enforcement_private.appeals set status='WITHDRAWN' where id='77700000-0000-0000-0000-000000000802';
+select timing_test.ok((select bool_and(resolution_met is null) from lifecycle_private.facts f join lifecycle_private.appeal_cycles c on c.cycle_id=f.source_id where c.appeal_id='77700000-0000-0000-0000-000000000802'),'withdrawal duration is not adjudication SLA compliance');
+update enforcement_private.appeals set status='SUBMITTED',submitted_at=clock_timestamp(),due_at=clock_timestamp()+interval '7 days' where id='77700000-0000-0000-0000-000000000802';
+select timing_test.ok((select count(*)=2 and count(*) filter(where state='WITHDRAWN' and ended_at is not null)=1 and count(*) filter(where active and ended_at is null)=1 from lifecycle_private.appeal_cycles where appeal_id='77700000-0000-0000-0000-000000000802'),'independent reopening preserves completed review and starts a separate actual submission cohort');
+select lifecycle_private.appeal_sync('77700000-0000-0000-0000-000000000802',false);
+select timing_test.ok((select count(*)=2 from lifecycle_private.appeal_cycles where appeal_id='77700000-0000-0000-0000-000000000802'),'repeat source synchronization is idempotent');
+-- A retained terminal row without a trustworthy decision relationship stays unknown.
+insert into enforcement_private.decisions(id,user_id,actor_id,state,denied,reason_code,explanation,evidence_ref) values('77700000-0000-0000-0000-000000000803','77700000-0000-0000-0000-000000000002','77700000-0000-0000-0000-000000000001','RESTRICTED','{discovery}','ACCOUNT_COMPROMISE','Synthetic historical restriction','local:timing-unknown');
+insert into enforcement_private.appeals(id,user_id,decision_id,statement,evidence_ref,status,submitted_at,due_at) values('77700000-0000-0000-0000-000000000804','77700000-0000-0000-0000-000000000002','77700000-0000-0000-0000-000000000803','Synthetic retained outcome with absent actual history','local:timing-unknown','UPHELD','2020-01-01','2020-01-08');
+select timing_test.ok((select unknown_history and ended_at is null from lifecycle_private.appeal_cycles where appeal_id='77700000-0000-0000-0000-000000000804'),'unknown historical appeal outcome never receives installation time as resolution');
+select set_config('request.jwt.claim.sub','77700000-0000-0000-0000-000000000001',true),set_config('request.admin.aal2','true',true),set_config('request.admin.mfa_at',now()::text,true),set_config('request.admin.auth_session','77700000-0000-0000-0000-000000000099',true),set_config('request.admin.reason','Synthetic lifecycle boundary validation',true),set_config('request.admin.request_id',gen_random_uuid()::text,true),set_config('request.admin.ip','fixture',true),set_config('request.admin.agent','other',true);
+set local role castly_api;
+insert into admin_private.sessions(user_id,auth_session_id,principal_version,ip_fingerprint,agent_family) values(private.request_user_id(),'77700000-0000-0000-0000-000000000099',1,'fixture','other') returning id as timing_session \gset
+select set_config('request.admin.session',:'timing_session',true);
+select timing_test.ok(not exists(select 1 from lifecycle_private.facts) and not exists(select 1 from lifecycle_private.appeal_cycles),'analyst cannot enumerate case identifiers or per-case timings');
+select timing_test.denied($q$select lifecycle_private.appeal_sync('77700000-0000-0000-0000-000000000802',true)$q$,'analyst cannot forge an appeal closure or trigger context');
+select timing_test.ok(lifecycle_private.appeal_overdue_count(clock_timestamp()+interval '2 seconds')=0,'closed overdue review stays out of current backlog after reopen reset the real due date');
+savepoint overdue_edge;
+reset role;
+update enforcement_private.appeals set due_at=clock_timestamp()-interval '1 hour' where id='77700000-0000-0000-0000-000000000802';
+set local role castly_api;
+select timing_test.ok(lifecycle_private.appeal_overdue_count(clock_timestamp()+interval '2 seconds')=1,'prospectively observed overdue open review appears once in bounded prefix count');
+rollback to overdue_edge;
+select timing_test.ok(lifecycle_private.appeal_overdue_count(clock_timestamp()+interval '2 seconds')=0,'overdue source rollback restores prefix count without phantom backlog');
+
+select timing_test.ok((select sum(records)=12 from lifecycle_private.cells where day='2020-02-02' and kind='support'),'analytics purpose can read only aggregate projection');
+select timing_test.denied($q$select lifecycle_private.refresh('support','77700000-0000-0000-0000-000000000101')$q$,'direct source refresh cannot forge trigger context');
+select timing_test.denied($q$select lifecycle_private.project('support','77700000-0000-0000-0000-000000000101',now(),'RESOLVED',1,1,1,true,true,false)$q$,'direct source projection override denied');
+with changed as(update lifecycle_private.cells set first_sum=0 returning kind) select timing_test.ok((select count(*)=0 from changed),'analytics role cannot rewrite duration statistics');
+select timing_test.denied($q$insert into lifecycle_private.facts(kind,source_id,day,state,unknown_history) values('support',gen_random_uuid(),current_date,'RESOLVED',false)$q$,'administrator cannot fabricate source timing facts');
+reset role;
+select set_config('request.jwt.claim.sub','77700000-0000-0000-0000-000000000002',true),set_config('request.admin.session','',true);
+set local role castly_api;
+select timing_test.ok(not exists(select 1 from lifecycle_private.cells),'ordinary account cannot read administrative timing analytics');
+reset role;
+select timing_test.ok(not has_schema_privilege('castly_api','lifecycle_private','CREATE') and not has_function_privilege('castly_api','lifecycle_private.appeal_cycle_project()','EXECUTE') and not has_function_privilege('castly_api','lifecycle_private.appeal_source()','EXECUTE'),'business callers cannot construct or invoke source trigger machinery');
+select timing_test.ok(not has_schema_privilege('authenticated','lifecycle_private','USAGE') and not has_schema_privilege('anon','lifecycle_private','USAGE') and not has_schema_privilege('castly_api','auth','USAGE'),'timing retains private schema and hosted identity fallback boundaries');
+select timing_test.ok(not exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='lifecycle_private' and p.prosecdef),'timing projection functions remain security invoker');
+rollback;
